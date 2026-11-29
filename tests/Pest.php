@@ -13,4 +13,6 @@ declare(strict_types=1);
 
 use UAMSWebAetherKnowledgeBase\Tests\TestCase;
 
+require_once __DIR__.'/Support/helpers.php';
+
 pest()->extend(TestCase::class)->in('Integration');
