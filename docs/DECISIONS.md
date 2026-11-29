@@ -26,12 +26,22 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ---
 
-## 2026-10-14: Started from the add-on template (repository setup)
+## 2026-11-28: Knowledge bases and their tags are their own add-on (repository setup)
 
-**Decision.** This repository started from `UAMS-Web/statamic-addon-template`. It carries no synced files (`.agents/`, `.claude/`, `.cursor/`) and no `LICENSE`, and `composer.json` has no `license` field.
+**Decision.** This repository, `UAMS-Web/aether-knowledge-base` (package `uams-web/aether-knowledge-base`, namespace `UAMSWebAetherKnowledgeBase`), holds `knowledge_bases` and `knowledge_base_tags`, which `UAMS-Web/uams-statamic#1608` marks as shared. It started from `UAMS-Web/statamic-addon-template@2b72202`, carries no synced files until the first sync, and is MIT licensed (`LICENSE`, `"license": "MIT"`) as the other add-ons are, ahead of the general decision from UAMS legal in `UAMS-Web/uams-statamic#261`, on the operator's approval of 2026-11-28.
 
-**Why.** The shared rules and skills reach a repository by onboarding it to the sync in `UAMS-Web/uams-claude-skills`, not by copying a snapshot that goes stale. The license waits on the general decision from UAMS legal in `UAMS-Web/uams-statamic#261`.
+**Why.** `UAMS-Web/uams-statamic#1608` classifies both as shared, belonging to none of the other Aether add-ons it lists. A shared content model belongs in an add-on the sites install, not in one site's code.
 
-**Rejected.** Snapshotting the synced files into the template: every new add-on would begin with a stale copy that conflicts with its first sync pull request. Copying a license from an existing add-on: legal has not decided which license applies.
+**Rejected.** Leaving them in the site, which the decision on `UAMS-Web/uams-statamic#1608` moves out. No other placement is recorded there.
 
-**Companion.** `UAMS-Web/uams-statamic#261`.
+**Companion.** `UAMS-Web/uams-statamic#1608`, `UAMS-Web/aether-knowledge-base#1`.
+
+## 2026-11-28: What moves with the knowledge base collections, and what the host keeps (UAMS-Web/aether-knowledge-base#5)
+
+**Decision.** The add-on takes the blueprints, views, topics block fieldset, query scopes, tags, listeners, computed field registrars, engagement endpoints, rate limiter and migration of `knowledge_bases` and `knowledge_base_tags`, read from `UAMS-Web/uams-statamic@0ebb46c`, every handle and route unchanged. Four things stay in the host: the binding that builds `knowledge_bases` entries as `KnowledgeBaseEntry` (the entry contract and the Stache store, which also build `people` entries), the `knowledge_bases` sitemap inclusion computed (it reads the host's orphaned-ancestor resolver), the Control Panel strings, and the engagement script and styles. The add-on registers `uamsweb_block_kb_topics` with the page builder under its own fieldset, and leaves the registration to the page builder when its registry holds the handle or its shipped `blocks.json` names it.
+
+**Why.** Each item that stays reads a host class (`CollectionExtensions`, `CollectionEntriesStore`, `OrphanedAncestorResolver`) that other collections share, so moving it needs a contract between the add-on and the host that no ticket has set. The subtree article query carries its own small walk of a structure's descendants instead of the host's `ContentDescendantIds`, which eight other host classes use. The page builder v0.1.0 registers the block under `aether-page-builder::uamsweb_block_kb_topics` and its registry refuses a second fieldset for a handle, and the page builder fills its registry in its own boot, which can run after this add-on's. The registry alone cannot say whether the page builder will register the block, so the add-on also reads the page builder's shipped `blocks.json`. A host run of the first version, which read only the registry, failed at boot with the registry's refusal.
+
+**Rejected.** Binding `KnowledgeBaseEntry` from the add-on, which would replace the host's binding for every collection. Moving `ContentDescendantIds` or the orphaned-ancestor resolver here, which are not knowledge base code. Registering the block unconditionally, or only when the registry is free, which throws at boot against page builder v0.1.0 when this add-on boots first. Waiting for a page builder release that drops the block, which leaves this add-on unable to ship.
+
+**Companion.** `UAMS-Web/uams-statamic#1608`, `UAMS-Web/aether-knowledge-base#5`.
