@@ -8,8 +8,8 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Concerns\RequiresContentSubmodule;
+use Tests\TestCase;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
-use UAMSWebAetherKnowledgeBase\Tests\TestCase;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 
@@ -35,7 +35,7 @@ uses(TestCase::class, RequiresContentSubmodule::class);
  */
 it('gates the empty knowledge_base redirect on has_descendant_articles, targeting the per-site root', function (): void {
     // The KB-root template that renders individual knowledge_base entries.
-    $template = File::get(resource_path('views/knowledge_bases/knowledge-base.antlers.html'));
+    $template = File::get(base_path('vendor/uams-web/aether-knowledge-base/resources/views/knowledge_bases/knowledge-base.antlers.html'));
 
     // The redirect only fires for an empty knowledge base (no published descendant article).
     expect($template)->toMatch('/\{\{\s*unless\s+has_descendant_articles\s*\}\}/');

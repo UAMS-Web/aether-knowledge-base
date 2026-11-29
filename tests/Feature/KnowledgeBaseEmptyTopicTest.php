@@ -13,8 +13,8 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Redirect;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Tests\Concerns\RequiresContentSubmodule;
+use Tests\TestCase;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
-use UAMSWebAetherKnowledgeBase\Tests\TestCase;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 
@@ -59,7 +59,7 @@ it('redirects to the current site root with a 302 using the guard target', funct
 
 it('gates the empty-topic redirect on has_descendant_articles, targeting the per-site root', function (): void {
     // The topic template that renders individual topic entries.
-    $template = File::get(resource_path('views/knowledge_bases/topic.antlers.html'));
+    $template = File::get(base_path('vendor/uams-web/aether-knowledge-base/resources/views/knowledge_bases/topic.antlers.html'));
 
     // The redirect only fires for an empty topic (no published descendant article).
     expect($template)->toMatch('/\{\{\s*unless\s+has_descendant_articles\s*\}\}/');

@@ -132,7 +132,7 @@ it('renders the topic-box partial with sort before limit and the right sort keys
     // Guard the actual partial against a re-introduced limit-before-sort order or a
     // mistyped sort key (mirrors the template-content assertions in
     // KnowledgeBaseEmptyTopicTest).
-    $template = File::get(resource_path('views/page_builder/components/_block_kb_topic_box.antlers.html'));
+    $template = File::get(base_path('vendor/uams-web/aether-knowledge-base/resources/views/page_builder/components/_block_kb_topic_box.antlers.html'));
 
     // The entries loop sorts before it limits.
     expect($template)->toMatch('/\{\{\s*entries\s+sort="\{sort_order\}"\s+limit="\{topic_article_limit\}"\s*\}\}/');

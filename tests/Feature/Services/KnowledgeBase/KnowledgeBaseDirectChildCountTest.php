@@ -10,8 +10,8 @@ use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Concerns\RequiresContentSubmodule;
+use Tests\TestCase;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
-use UAMSWebAetherKnowledgeBase\Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class, RequiresContentSubmodule::class);
 
@@ -222,7 +222,7 @@ it('keeps subtopic and article counts in independent memo slots', function (): v
 
 it('replaces the per-card count queries in the topic list with the precomputed computeds', function (): void {
     // The topic-list partial that renders each topic card's footer counts.
-    $template = File::get(resource_path('views/knowledge_bases/_topic_list.antlers.html'));
+    $template = File::get(base_path('vendor/uams-web/aether-knowledge-base/resources/views/knowledge_bases/_topic_list.antlers.html'));
 
     // The per-card subtopic/article count queries must be gone (they caused the N+1).
     expect($template)->not->toContain('blueprint:is="topic" :parent:is="id" as="topic_children"');

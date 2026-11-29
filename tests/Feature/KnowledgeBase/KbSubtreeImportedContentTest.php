@@ -208,7 +208,7 @@ beforeEach(function (): void {
     // makes the production blueprints unreadable, and the resolver's bulk query
     // filters on `blueprint`, so copy the three knowledge_bases blueprints into the
     // isolated root. Copying in is safe for the same reason saving out is not.
-    $blueprintSource = base_path('resources/blueprints/collections/knowledge_bases');
+    $blueprintSource = base_path('vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases');
     $blueprintTarget = $this->fakeBlueprintDirectory.'/collections/knowledge_bases';
 
     File::ensureDirectoryExists($blueprintTarget);

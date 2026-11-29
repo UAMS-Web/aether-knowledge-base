@@ -11,8 +11,8 @@ use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
+use Tests\TestCase;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
-use UAMSWebAetherKnowledgeBase\Tests\TestCase;
 
 uses(TestCase::class);
 

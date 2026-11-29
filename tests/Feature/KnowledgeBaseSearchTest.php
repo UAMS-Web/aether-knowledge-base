@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Scope;
+use Tests\TestCase;
 use UAMSWebAetherKnowledgeBase\Scopes\KnowledgeBaseSubtreeArticles;
+
+uses(TestCase::class);
 
 /**
  * Coverage for knowledge-base search (UAMS-Web/uams-statamic-archive#506): the in-context KB search bar submits
@@ -37,7 +40,7 @@ it('resolves the knowledge_base_subtree_articles handle to the subtree scope', f
 });
 
 it('submits the KB search bar to /search scoped by index and the current entry id', function (): void {
-    $bar = File::get(resource_path('views/knowledge_bases/_search_bar.antlers.html'));
+    $bar = File::get(base_path('vendor/uams-web/aether-knowledge-base/resources/views/knowledge_bases/_search_bar.antlers.html'));
 
     expect($bar)
         // Submits to the shared /search page (GET).
