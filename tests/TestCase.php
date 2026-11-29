@@ -6,6 +6,7 @@ namespace UAMSWebAetherKnowledgeBase\Tests;
 
 use Illuminate\Foundation\Application;
 use Statamic\Testing\AddonTestCase;
+use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWebAetherKnowledgeBase\ServiceProvider;
 
 /**
@@ -65,7 +66,12 @@ abstract class TestCase extends AddonTestCase
 
     /**
      * Give the application an encryption key, which a Control Panel request
-     * needs for its session, and register the REST and GraphQL routes.
+     * needs for its session, register the REST and GraphQL routes, and share the
+     * page builder's block registry.
+     *
+     * The page builder's own provider is not registered: it is a Statamic add-on, and
+     * Statamic rebuilds its add-on manifest on every boot for one the test case did not
+     * declare, so parallel workers race to rewrite the manifest file on Windows.
      *
      * @param  Application  $app  The application being configured.
      */
@@ -79,5 +85,8 @@ abstract class TestCase extends AddonTestCase
         // edition they require, are read per request and left to each test.
         $app['config']->set('statamic.api.enabled', true);
         $app['config']->set('statamic.graphql.enabled', true);
+
+        // Bind the one registry a host's page builder provider would share
+        $app->singleton(BlockRegistry::class);
     }
 }
