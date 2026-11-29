@@ -44,6 +44,25 @@ function blockSets(BlockRegistry $registry): array
 }
 
 /**
+ * Run the provider's topics block registration, as it runs once every provider has registered.
+ *
+ * @param  string|null  $directory  A page builder registry directory to read instead of the installed one.
+ */
+function runTopicsBlockRegistration(?string $directory = null): void
+{
+    $provider = app()->getProvider(ServiceProvider::class);
+    if (! $provider instanceof ServiceProvider) {
+        throw new RuntimeException('The add-on provider is not registered.');
+    }
+
+    if ($directory !== null) {
+        new ReflectionProperty($provider, 'pageBuilderRegistryDirectory')->setValue($provider, $directory);
+    }
+
+    new ReflectionMethod($provider, 'registerTopicsBlock')->invoke($provider);
+}
+
+/**
  * The add-on boots inside a minimal Statamic.
  *
  * @command  vendor/bin/pest tests/Integration/ServiceProviderTest.php
@@ -163,12 +182,35 @@ it('registers its listeners on the events they handle', function (string $event,
     'tree saved' => [CollectionTreeSaved::class, RefreshKnowledgeBaseMountUris::class],
 ]);
 
-it('registers the topics block with the page builder under its own fieldset', function (): void {
-    // Read the entry the registry holds for the block
-    $block = blockSets(app(BlockRegistry::class))['uamsweb_block_kb_topics'] ?? null;
+it('leaves the topics block to a page builder whose shipped list names it', function (): void {
+    // Give the container an empty registry, as when this provider runs before the page builder fills it
+    $registry = new BlockRegistry;
+    app()->instance(BlockRegistry::class, $registry);
+
+    // Run the registration against the installed page builder, whose v0.1.0 list names the block
+    runTopicsBlockRegistration();
+
+    // Expect no registration here, so the page builder's later default registers without a collision
+    expect($registry->handles(BlockRegistry::BLOCK))->not->toContain('uamsweb_block_kb_topics');
+    DefaultRegistrations::register($registry);
+    expect(blockSets($registry)['uamsweb_block_kb_topics']['fields'] ?? null)->toBe([['import' => 'aether-page-builder::uamsweb_block_kb_topics']]);
+});
+
+it('registers the topics block under its own fieldset once the page builder no longer ships it', function (): void {
+    // Point the provider at a page builder block list that omits the block
+    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    mkdir($directory);
+    file_put_contents($directory.'/blocks.json', '{}');
+    $registry = new BlockRegistry;
+    app()->instance(BlockRegistry::class, $registry);
+
+    // Run the registration
+    runTopicsBlockRegistration($directory);
+    unlink($directory.'/blocks.json');
+    rmdir($directory);
 
     // Expect this add-on's fieldset and the picker entry the site shows today
-    expect($block)->toBe([
+    expect(blockSets($registry)['uamsweb_block_kb_topics'] ?? null)->toBe([
         'display' => 'Knowledge Base Topics',
         'instructions' => 'List of knowledge base topics',
         'icon' => 'hierarchy-vertical-nav-flow',
@@ -176,24 +218,23 @@ it('registers the topics block with the page builder under its own fieldset', fu
     ]);
 });
 
-it('leaves the block to a page builder release that registers it under its own copy', function (): void {
+it('leaves the block alone when the registry already holds it', function (): void {
     // Give the container a registry already holding the page builder's own registration
     $registry = new BlockRegistry;
     DefaultRegistrations::register($registry);
     app()->instance(BlockRegistry::class, $registry);
 
-    // Run the registration again, as it runs once every provider has booted
-    $provider = app()->getProvider(ServiceProvider::class);
-    if (! $provider instanceof ServiceProvider) {
-        throw new RuntimeException('The add-on provider is not registered.');
-    }
+    // Run the registration again against a block list that omits it, so only the registry can stop it
+    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    mkdir($directory);
+    file_put_contents($directory.'/blocks.json', '{}');
+    runTopicsBlockRegistration($directory);
+    unlink($directory.'/blocks.json');
+    rmdir($directory);
 
-    new ReflectionMethod($provider, 'registerTopicsBlock')->invoke($provider);
-
-    // Expect the page builder's fieldset to stand, and no exception from the refused second fieldset
+    // Expect the page builder's fieldset to stand, and no exception from a refused second fieldset
     expect(blockSets($registry)['uamsweb_block_kb_topics']['fields'] ?? null)->toBe([['import' => 'aether-page-builder::uamsweb_block_kb_topics']]);
 });
-
 it('registers the query scopes under the handles the blueprints name', function (string $handle): void {
     // Expect Statamic to resolve the scope by its handle
     expect(Scope::find($handle))->not->toBeNull();

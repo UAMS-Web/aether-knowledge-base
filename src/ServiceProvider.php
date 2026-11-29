@@ -43,6 +43,11 @@ class ServiceProvider extends AddonServiceProvider
     public const string TOPICS_BLOCK = 'uamsweb_block_kb_topics';
 
     /**
+     * The directory holding the page builder's `blocks.json`, resolved from its registry class.
+     */
+    private string $pageBuilderRegistryDirectory;
+
+    /**
      * The Vite build of the Control Panel assets. `input` and `publicDirectory`
      * must match `vite.config.js`; the built files are committed under
      * `resources/dist`.
@@ -76,7 +81,10 @@ class ServiceProvider extends AddonServiceProvider
         // Share a single mounted-knowledge-base URI refresher across the request
         $this->app->singleton(KnowledgeBaseMountUriRefresher::class);
 
-        // Register the block after the page builder has filled its registry
+        // Find the page builder's shipped registry data, which names the blocks it registers itself
+        $this->pageBuilderRegistryDirectory = dirname((string) new \ReflectionClass(BlockRegistry::class)->getFileName(), 2).'/resources/registry';
+
+        // Register the block once every provider has registered
         $this->app->booted(fn () => $this->registerTopicsBlock());
     }
 
@@ -121,14 +129,17 @@ class ServiceProvider extends AddonServiceProvider
      * Register the knowledge base topics block with the page builder.
      *
      * A page builder release that still ships the block registers it under its own copy of
-     * the fieldset, and the registry refuses a second fieldset for a handle, so the block
-     * is left alone then. Both copies define the same fields.
+     * the fieldset, and the registry refuses a second fieldset for a handle, whichever
+     * registers first. This provider can run before or after the page builder fills its
+     * registry, so the registry alone cannot say whether the page builder will register the
+     * block; the page builder's shipped `blocks.json` does. The block is left alone when
+     * either names it. Both copies define the same fields.
      */
     private function registerTopicsBlock(): void
     {
-        // Leave the block to the page builder release that already registers it
+        // Leave the block to the page builder release that registers it
         $registry = $this->app->make(BlockRegistry::class);
-        if (in_array(self::TOPICS_BLOCK, $registry->handles(BlockRegistry::BLOCK), true)) {
+        if (in_array(self::TOPICS_BLOCK, $registry->handles(BlockRegistry::BLOCK), true) || $this->pageBuilderShipsTopicsBlock()) {
             return;
         }
 
@@ -140,5 +151,19 @@ class ServiceProvider extends AddonServiceProvider
             'group' => 'interactive',
             'order' => 60,
         ]);
+    }
+
+    /**
+     * Whether the installed page builder registers the topics block by default.
+     *
+     * @return bool True when its `blocks.json` names the handle.
+     */
+    private function pageBuilderShipsTopicsBlock(): bool
+    {
+        // Read the page builder's shipped block list, from the directory its default registrations read
+        $file = $this->pageBuilderRegistryDirectory.'/blocks.json';
+        $blocks = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+
+        return is_array($blocks) && array_key_exists(self::TOPICS_BLOCK, $blocks);
     }
 }
