@@ -45,3 +45,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Binding `KnowledgeBaseEntry` from the add-on, which would replace the host's binding for every collection. Moving `ContentDescendantIds` or the orphaned-ancestor resolver here, which are not knowledge base code. Registering the block unconditionally, or only when the registry is free, which throws at boot against page builder v0.1.0 when this add-on boots first. Waiting for a page builder release that drops the block, which leaves this add-on unable to ship.
 
 **Companion.** `UAMS-Web/uams-statamic#1608`, `UAMS-Web/aether-knowledge-base#5`.
+
+## 2026-11-29: The chain's mutation job runs as advisory until a file's coverage reaches 100% (UAMS-Web/aether-knowledge-base#10)
+
+**Decision.** `.github/workflows/ci.yml` passes `mutate: true` and `mutate-advisory: true`. The chain mutates the PHP files under `src` that a pull request or push changes and reports the result as a warning, not a failure. A file moves to gating as its coverage rises.
+
+**Why.** `src/` holds the knowledge base code, and a local `composer mutate` over it scored 55.00% (1051 mutants: 576 tested, 365 uncovered, 108 untested, 2 timeouts). The chain runs `--min=100` over each changed file, so a gating job would fail any pull request that touches a file below 100%. Advisory keeps the signal on every such change without that backlog blocking merges, and the repository is public, so the runner time is not billed.
+
+**Rejected.** Keeping `mutate: false`, which gives no mutation signal for code that has tests to mutate and leaves the annotation audit off. Gating now (`mutate: true` alone), which needs about 470 non-killed mutants brought to a kill or an annotation before the next change to most files can merge.
+
+**Companion.** `UAMS-Web/aether-knowledge-base#10`.
