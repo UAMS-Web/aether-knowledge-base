@@ -47,7 +47,7 @@ class KnowledgeBaseMountUriRefresher
      */
     public function refreshAll(): void
     {
-        // Avoid re-entrancy when index updates trigger further listeners.
+        // Avoid re-entry when index updates trigger further listeners.
         if ($this->refreshing) {
             // Bail out of the nested call
             return;

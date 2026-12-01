@@ -14,7 +14,36 @@
         }
     ],
     "dictionaries": ["project-words"],
-    "overrides": [],
+    // A word only some files may use belongs here, keyed to those files, never in project-words.txt.
+    "overrides": [
+        {
+            // Verbatim external data (american-english-prose, second category): the user-agent tokens
+            // of crawlers and monitors that `CrawlerDetector` matches, and the strings its tests send.
+            "filename": [
+                "src/Services/KnowledgeBase/CrawlerDetector.php",
+                "tests/Unit/Services/KnowledgeBase/CrawlerDetectorTest.php",
+                "tests/Feature/Http/KnowledgeBase/ArticleViewControllerTest.php",
+                "tests/Integration/Http/Controllers/KnowledgeBase/ArticleViewControllerMutationTest.php"
+            ],
+            "words": ["bingbot", "embedly", "facebot", "facebookexternalhit", "feedfetcher", "googlebot", "headlesschrome", "httpclient", "mediapartners", "okhttp", "quora", "uptimerobot"]
+        },
+        {
+            // Names that cannot be reworded (american-english-prose, first category): PHP-Parser token
+            // constants the parallel-safe check matches, and its `scanForAssertNarrowings` function.
+            "filename": ["scripts/check-parallel-safe-tests.php"],
+            "words": ["encapsed", "narrowings", "nullsafe", "vararg"]
+        },
+        {
+            // `\nparatest`: a newline escape directly before the tool's name in a string.
+            "filename": ["scripts/check-slowest-class.php"],
+            "words": ["nparatest"]
+        },
+        {
+            // A comment names the nullsafe operator.
+            "filename": ["tests/Integration/Listeners/RefreshKnowledgeBaseMountUrisTest.php"],
+            "words": ["nullsafe"]
+        }
+    ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
     // every other dot-path reachable. Each exclusion below is deliberate.
     // .claude/, .agents/ and .cursor/ hold the files the sync writes: their spelling is checked at

@@ -83,7 +83,7 @@ it('publishes its config file under the tag the README names', function (): void
 
 /**
  * The provider shares one mounted-knowledge-base URI refresher per application, so its
- * re-entrancy guard spans every listener call and the entry save hook.
+ * re-entry guard spans every listener call and the entry save hook.
  */
 it('shares one URI refresher across every resolution', function (): void {
     // Resolve the refresher twice

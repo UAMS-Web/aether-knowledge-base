@@ -203,7 +203,7 @@ function kbSubtreeReferences(array $ids): array
 }
 
 beforeEach(function (): void {
-    // This base repoints Blueprint::directory() at an empty throwaway root so a
+    // This base points Blueprint::directory() at an empty throwaway root so a
     // fixture blueprint cannot clobber resources/blueprints. That protection also
     // makes the production blueprints unreadable, and the resolver's bulk query
     // filters on `blueprint`, so copy the three knowledge_bases blueprints into the

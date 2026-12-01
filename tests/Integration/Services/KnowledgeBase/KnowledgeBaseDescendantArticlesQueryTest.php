@@ -240,7 +240,7 @@ it('continues walking past a dangling parent to find a higher ancestor', functio
     // A topic whose immediate parent reference is dangling (resolves to null).
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('hasStructure')->andReturn(true);
-    $entry->shouldReceive('id')->andReturn('topic-midwalk');
+    $entry->shouldReceive('id')->andReturn('topic-mid-walk');
     $page = Mockery::mock();
     $entry->shouldReceive('page')->andReturn($page);
     $page->shouldReceive('isRoot')->andReturn(false);

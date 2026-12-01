@@ -10,22 +10,54 @@
 # `phpcs` and `phpversion` are the tool and the PHP function the same ci-reusable.yml names (the phpcs job and
 # its inputs, the coverage steps), and `strtolower` is the PHP function inside the Pest mutator name
 # `UnwrapStrtolower` that the pcov-setup skill quotes (UAMS-Web/uams-claude-skills#839).
+# The repository's own words (UAMS-Web/aether-knowledge-base#17), each a name that cannot be reworded
+# (american-english-prose, first category):
+# - Package, vendor and tool names: `cweagans`, `guzzlehttp`, `mitydigital`, `paratest`, `pestphp`,
+#   `shivammathur`, `sitemapamic`, `spatie`, `testbench` and `vitest`.
+# - Statamic and PHP terms and handles: `computeds` and `redirector` (parts of the class names
+#   `ArticleEngagementComputedsRegistrar` and `KnowledgeBaseMountRedirector`), `fieldsets`,
+#   `fieldtypes`, `flysystem`, `inputmode` (an HTML attribute named in a fieldset), `searchables`
+#   (a key of Statamic's search index), `stache`, `uamsweb` (the handle prefix of the page builder
+#   blocks and fieldsets), `uamswp` and `uniqid` (a PHP function).
+# The bot user-agent tokens in `CrawlerDetector` and the parser constants in the parallel-safe check
+# are scoped to their files in `cspell.json` instead.
 ampcode
 cntrl
+computeds
+cweagans
+fieldsets
+fieldtypes
+flysystem
 frontmatter
+guzzlehttp
+inputmode
 Larastan
 laravel
 Livewire
+mitydigital
 multisite
 Packagist
+paratest
 PCOV
+pestphp
 phpcs
 phpstan
 phpunit
 phpversion
+redirector
+searchables
+shivammathur
+sitemapamic
+Spatie
 sprintf
+stache
 Statamic
 strtolower
+Testbench
 UAMS
+uamsweb
+uamswp
+uniqid
+vitest
 wcag
 worktrees

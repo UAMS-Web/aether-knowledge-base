@@ -35,7 +35,7 @@ class KnowledgeBaseMountRedirector
      */
     public function target(Request $request): ?string
     {
-        // Only redirect safe, idempotent GET/HEAD navigations.
+        // Only redirect safe, idempotent GET/HEAD requests.
         if (! $request->isMethodSafe()) {
             // Leave non-safe methods to the normal 404 handling
             return null;

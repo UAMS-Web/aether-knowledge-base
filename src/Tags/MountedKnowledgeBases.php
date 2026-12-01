@@ -18,7 +18,7 @@ use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedField
  * Provides the {{ mounted_knowledge_bases }} tag.
  *
  * Returns the `knowledge_base` root entries mounted directly under a given page,
- * so the auto-generated subpages navigation can list a mounted knowledge base as
+ * so the auto-generated child pages navigation can list a mounted knowledge base as
  * a child of its mount-parent page even though it lives in the `knowledge_bases`
  * collection rather than the `pages` structure. Each returned entry augments
  * normally, exposing `url` (the mounted URL), `title`, `nav_alt_name`, `excerpt`,

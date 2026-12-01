@@ -68,7 +68,7 @@ class ServiceProvider extends AddonServiceProvider
     /**
      * Share the mounted-knowledge-base URI refresher, and queue the block registration.
      *
-     * The refresher is shared so its per-request re-entrancy guard spans every listener
+     * The refresher is shared so its per-request re-entry guard spans every listener
      * invocation and the entry save hook. The block is registered once every provider has
      * booted, so a page builder release that still registers it under its own fieldset is
      * read first and wins (see {@see self::registerTopicsBlock()}).
