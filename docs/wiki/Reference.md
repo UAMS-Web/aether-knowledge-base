@@ -1,4 +1,4 @@
-Written against v0.1.0.
+Written against v0.1.1.
 
 The parts of the add-on a host or an editor can address by name. The add-on publishes a configuration file (`php artisan vendor:publish --tag=aether-knowledge-base-config`) but defines no setting in it yet.
 
