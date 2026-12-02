@@ -1,4 +1,4 @@
-Aether Knowledge Base is a Statamic add-on that holds knowledge bases and knowledge base tags for UAMS Statamic sites: blueprints, views, a page builder block, query scopes, tags, validation and article engagement counts. Each site that needs knowledge bases shares this one implementation.
+Aether Knowledge Bases is a Statamic add-on that holds knowledge bases and knowledge base tags for UAMS Statamic sites: blueprints, views, a page builder block, query scopes, tags, validation and article engagement counts. Each site that needs knowledge bases shares this one implementation.
 
 This wiki holds the documentation: a walkthrough, task guides, the reference and troubleshooting. The [README](https://github.com/UAMS-Web/aether-knowledge-base#readme) keeps an overview, the requirements and installation.
 

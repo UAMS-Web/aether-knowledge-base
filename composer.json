@@ -33,7 +33,7 @@
     },
     "extra": {
         "statamic": {
-            "name": "Knowledge Base",
+            "name": "Aether Knowledge Bases",
             "description": "Collections, blueprints and tags for knowledge bases and knowledge base tags, shared by UAMS Statamic sites."
         },
         "laravel": {
