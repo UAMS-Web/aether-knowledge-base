@@ -1,4 +1,4 @@
-# Aether Knowledge Base
+# Aether Knowledge Bases
 
 A Statamic add-on that holds knowledge bases and knowledge base tags for UAMS Statamic sites. It is one of the Aether add-ons: each owns one area of content, so that the sites which need it share one implementation.
 
