@@ -512,9 +512,18 @@ class KnowledgeBaseComputedFieldsService
     /**
      * Dot-path blueprint handle used when resolving default field values for ancestor computeds.
      *
+     * It resolves only through a host copy of the blueprint, which therefore wins when present.
+     *
      * @var string Statamic blueprint path passed to field default lookups.
      */
     private const string KNOWLEDGE_BASE_BLUEPRINT_HANDLE = 'collections.knowledge_bases.knowledge_base';
+
+    /**
+     * Namespaced handle of the blueprint this add-on serves, for a host that carries no copy.
+     *
+     * @var string Statamic blueprint handle the add-on's namespace resolves.
+     */
+    private const string SERVED_KNOWLEDGE_BASE_BLUEPRINT_HANDLE = 'collections.knowledge_bases::knowledge_base';
 
     /**
      * Blueprint defaults already read, keyed by source field handle.
@@ -687,8 +696,9 @@ class KnowledgeBaseComputedFieldsService
      */
     private function blueprintFieldDefault(string $fieldHandle): mixed
     {
-        // Find the blueprint, which a host that has not registered the namespace lacks
-        $blueprint = BlueprintFacade::find(self::KNOWLEDGE_BASE_BLUEPRINT_HANDLE);
+        // Find the host's copy first, then the blueprint the add-on serves when the host has none
+        $blueprint = BlueprintFacade::find(self::KNOWLEDGE_BASE_BLUEPRINT_HANDLE)
+            ?? BlueprintFacade::find(self::SERVED_KNOWLEDGE_BASE_BLUEPRINT_HANDLE);
         if ($blueprint === null) {
             return null;
         }
