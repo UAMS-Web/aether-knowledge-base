@@ -1,4 +1,4 @@
-Written against v0.1.2.
+Written against v0.1.3.
 
 By the end of this page there is a knowledge base with one topic and one article, each saved through the Control Panel under the structure rules the add-on enforces.
 
