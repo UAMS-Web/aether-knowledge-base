@@ -55,3 +55,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Keeping `mutate: false`, which gives no mutation signal for code that has tests to mutate and leaves the annotation audit off. Gating now (`mutate: true` alone), which needs about 470 non-killed mutants brought to a kill or an annotation before the next change to most files can merge.
 
 **Companion.** `UAMS-Web/aether-knowledge-base#10`.
+
+## 2026-12-03: The add-on registers its entry class on aether-shared's registry (UAMS-Web/uams-statamic#1653)
+
+**Decision.** The provider registers `KnowledgeBaseEntry` for `knowledge_bases` on `uams-web/aether-shared`'s `EntryClassRegistry` while it registers, and the add-on requires `uams-web/aether-shared` 0.3 or later, the first release carrying the registry. The host still builds entries on every read path, now as the class the registry names, so the entry-class item of the 2026-11-28 entry stays in the host only as that binding.
+
+**Why.** The host chose a registry in `aether-shared`, which every add-on can require, over its own registry in `App\Support`, which no add-on can (UAMS-Web/uams-statamic#1669). Registering here removes the host's registration on the add-on's behalf.
+
+**Rejected.** Statamic's per-collection `entry_class`, ruled out on UAMS-Web/uams-statamic#1669: a class set in memory is lost on the next collection lookup, and `Entry::collection()` drops the initial path when it swaps an entry.
+
+**Companion.** `UAMS-Web/uams-statamic#1653`, `UAMS-Web/aether-people#238`.
