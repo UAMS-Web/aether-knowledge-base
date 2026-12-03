@@ -1,4 +1,4 @@
-Written against v0.1.1.
+Written against v0.1.2.
 
 The add-on cannot wire four things without replacing the host's own bindings or build, so a host that installs it supplies them. [`docs/DECISIONS.md`](https://github.com/UAMS-Web/aether-knowledge-base/blob/main/docs/DECISIONS.md) records why each stays in the host.
 
