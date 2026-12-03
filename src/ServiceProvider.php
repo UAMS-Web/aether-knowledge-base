@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\View;
 use Statamic\Facades\Blueprint;
 use Statamic\Providers\AddonServiceProvider;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
+use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\ComputedFields\Registration\ArticleEngagementComputedsRegistrar;
 use UAMSWebAetherKnowledgeBase\Services\ComputedFields\Registration\KnowledgeBaseCollectionComputedsRegistrar;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
@@ -36,6 +38,11 @@ class ServiceProvider extends AddonServiceProvider
      * and the handle of the collection that reads them.
      */
     public const array COLLECTION_BLUEPRINT_DIRECTORIES = ['knowledge_bases', 'knowledge_base_tags'];
+
+    /**
+     * The handle of the collection whose entries are built as {@see KnowledgeBaseEntry}.
+     */
+    public const string KNOWLEDGE_BASE_COLLECTION = 'knowledge_bases';
 
     /**
      * The handle of the block the add-on registers with the page builder.
@@ -82,6 +89,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Share a single mounted-knowledge-base URI refresher across the request
         $this->app->singleton(KnowledgeBaseMountUriRefresher::class);
+
+        // Build `knowledge_bases` rows as this add-on's entry class, through the registry a host reads (UAMS-Web/uams-statamic#1653)
+        $this->app->make(EntryClassRegistry::class)->register(self::KNOWLEDGE_BASE_COLLECTION, KnowledgeBaseEntry::class);
 
         // Find the page builder's shipped registry data, which names the blocks it registers itself
         // getFileName() returns a string for a loaded class; the cast only narrows its string|false type for static analysis

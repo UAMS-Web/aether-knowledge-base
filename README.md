@@ -17,7 +17,7 @@ A Statamic add-on that holds knowledge bases and knowledge base tags for UAMS St
 
 Four things need the host application and are not provided here. A host that installs the add-on wires them:
 
-- **The entry class.** `UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry` must be the class Statamic builds `knowledge_bases` entries as, on every read path (the entry contract binding and the Stache store). The add-on cannot bind it without replacing the host's own binding for every other collection.
+- **Building entries from the entry-class registry.** The add-on registers `UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry` for `knowledge_bases` on the `uams-web/aether-shared` `EntryClassRegistry`. The host builds each collection's entries as the class that registry names, on every read path (the entry contract binding and the Stache store). The add-on cannot bind the entry contract itself without replacing the host's own binding for every other collection.
 - **The sitemap inclusion computed** for `knowledge_bases`, which reads the host's orphaned-ancestor resolver.
 - **The Control Panel strings** under `messages.knowledge_bases_collection_create_entry`.
 - **The article engagement script and styles**, which the host's front-end build compiles.
@@ -30,6 +30,7 @@ Four things need the host application and are not provided here. A host that ins
 - PHP 8.4 or later
 - Statamic 6.35 or later
 - `uams-web/aether-page-builder` 0.1 or later, which the add-on registers its block with
+- `uams-web/aether-shared` 0.3 or later, whose entry-class registry the add-on registers `KnowledgeBaseEntry` on
 - `uams-web/patches-statamic-cms` 1.4 or later in the host, which serves a collection's blueprints from an add-on (UAMS-Web/uams-statamic#1608)
 
 ## Installation
