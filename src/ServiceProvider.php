@@ -83,6 +83,8 @@ class ServiceProvider extends AddonServiceProvider
     #[\Override]
     public function register(): void
     {
+        // Illuminate's ServiceProvider::register() has an empty body, so removing the call changes nothing observable
+        // @pest-mutate-ignore: RemoveMethodCall
         parent::register();
 
         // Share a single mounted-knowledge-base URI refresher across the request
@@ -92,6 +94,8 @@ class ServiceProvider extends AddonServiceProvider
         $this->app->make(EntryClassRegistry::class)->register(self::KNOWLEDGE_BASE_COLLECTION, KnowledgeBaseEntry::class);
 
         // Find the page builder's shipped registry data, which names the blocks it registers itself
+        // getFileName() returns a string for a loaded class; the cast only narrows its string|false type for static analysis
+        // @pest-mutate-ignore: RemoveStringCast
         $this->pageBuilderRegistryDirectory = dirname((string) new \ReflectionClass(BlockRegistry::class)->getFileName(), 2).'/resources/registry';
 
         // Register the block once every provider has registered
@@ -158,6 +162,8 @@ class ServiceProvider extends AddonServiceProvider
             'display' => 'Knowledge Base Topics',
             'instructions' => 'List of knowledge base topics',
             'icon' => 'hierarchy-vertical-nav-flow',
+            // The registry places an entry with no group in `interactive`, so the item repeats its default
+            // @pest-mutate-ignore: RemoveArrayItem
             'group' => 'interactive',
             'order' => 60,
         ]);
@@ -172,6 +178,8 @@ class ServiceProvider extends AddonServiceProvider
     {
         // Read the page builder's shipped block list, from the directory its default registrations read
         $file = $this->pageBuilderRegistryDirectory.'/blocks.json';
+        // The cast only differs for a file that exists but cannot be read, which no portable test can arrange
+        // @pest-mutate-ignore: RemoveStringCast
         $blocks = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
 
         return is_array($blocks) && array_key_exists(self::TOPICS_BLOCK, $blocks);

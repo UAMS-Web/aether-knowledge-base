@@ -19,6 +19,7 @@ use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
 use Statamic\Facades\Addon;
 use Statamic\Facades\Blueprint;
+use Statamic\Facades\Collection;
 use Statamic\Facades\Scope;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\PageBuilder\DefaultRegistrations;
@@ -235,6 +236,64 @@ it('leaves the block alone when the registry already holds it', function (): voi
     // Expect the page builder's fieldset to stand, and no exception from a refused second fieldset
     expect(blockSets($registry)['uamsweb_block_kb_topics']['fields'] ?? null)->toBe([['import' => 'aether-page-builder::uamsweb_block_kb_topics']]);
 });
+it('lists the topics block after a sibling at order 59 and before one at 61', function (): void {
+    // Give the registry siblings either side of the order the block asks for, named so a tie would sort the other way
+    $registry = new BlockRegistry;
+    $registry->registerBlock('zzz_before', 'x::zzz_before', ['display' => 'Zzz', 'order' => 59]);
+    $registry->registerBlock('aaa_after', 'x::aaa_after', ['display' => 'Aaa', 'order' => 61]);
+
+    app()->instance(BlockRegistry::class, $registry);
+
+    // Run the registration against a page builder list that omits the block
+    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    mkdir($directory);
+    file_put_contents($directory.'/blocks.json', '{}');
+    runTopicsBlockRegistration($directory);
+    unlink($directory.'/blocks.json');
+    rmdir($directory);
+
+    // Expect the block between them, which only order 60 gives
+    expect(array_keys(blockSets($registry)))->toBe(['zzz_before', 'uamsweb_block_kb_topics', 'aaa_after']);
+});
+
+it('queues the topics block registration for when every provider has booted', function (): void {
+    // Count how often the registry is resolved
+    $resolved = 0;
+    app()->bind(function () use (&$resolved): BlockRegistry {
+        $resolved++;
+
+        return new BlockRegistry;
+    });
+
+    // Register the provider again; the application is booted, so the queued callback runs at once
+    $provider = app()->getProvider(ServiceProvider::class);
+    if (! $provider instanceof ServiceProvider) {
+        throw new RuntimeException('The add-on provider is not registered.');
+    }
+    $provider->register();
+
+    // Expect the callback to have resolved the registry
+    expect($resolved)->toBeGreaterThan(0);
+});
+
+it('registers the knowledge base and article engagement computeds when it boots', function (): void {
+    // Record the computeds registered while the provider boots
+    $handles = new ArrayObject;
+    Collection::shouldReceive('computed')->andReturnUsing(function (mixed $collection, string $handle) use ($handles): void {
+        $handles[] = $handle;
+    });
+
+    // Boot the add-on's own wiring again
+    $provider = app()->getProvider(ServiceProvider::class);
+    if (! $provider instanceof ServiceProvider) {
+        throw new RuntimeException('The add-on provider is not registered.');
+    }
+    $provider->bootAddon();
+
+    // Expect one computed from each registrar
+    expect($handles->getArrayCopy())->toContain('has_descendant_articles', 'view_count');
+});
+
 it('registers the query scopes under the handles the blueprints name', function (string $handle): void {
     // Expect Statamic to resolve the scope by its handle
     expect(Scope::find($handle))->not->toBeNull();
