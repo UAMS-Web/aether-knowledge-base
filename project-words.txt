@@ -25,12 +25,17 @@ ampcode
 cntrl
 computeds
 cweagans
+esac
 fieldsets
 fieldtypes
 flysystem
 frontmatter
+gsub
 guzzlehttp
 inputmode
+inrun
+inscore
+intests
 Larastan
 laravel
 Livewire
@@ -38,7 +43,9 @@ mitydigital
 multisite
 Packagist
 paratest
+PATHEXT
 PCOV
+perfile
 pestphp
 phpcs
 phpstan
