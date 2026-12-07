@@ -22,7 +22,6 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Scope;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
-use UAMSWeb\Aether\PageBuilder\DefaultRegistrations;
 use UAMSWebAetherKnowledgeBase\Listeners\RefreshKnowledgeBaseMountUris;
 use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseTree;
@@ -188,13 +187,18 @@ it('leaves the topics block to a page builder whose shipped list names it', func
     $registry = new BlockRegistry;
     app()->instance(BlockRegistry::class, $registry);
 
-    // Run the registration against the installed page builder, whose v0.1.0 list names the block
-    runTopicsBlockRegistration();
+    // Point the provider at a block list that names the block, as the page builder's v0.1.0 list did
+    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    mkdir($directory);
+    file_put_contents($directory.'/blocks.json', '{"uamsweb_block_kb_topics": {"display": "Knowledge Base Topics"}}');
 
-    // Expect no registration here, so the page builder's later default registers without a collision
+    // Run the registration
+    runTopicsBlockRegistration($directory);
+    unlink($directory.'/blocks.json');
+    rmdir($directory);
+
+    // Expect no registration here, so the page builder's own default registers without a collision
     expect($registry->handles(BlockRegistry::BLOCK))->not->toContain('uamsweb_block_kb_topics');
-    DefaultRegistrations::register($registry);
-    expect(blockSets($registry)['uamsweb_block_kb_topics']['fields'] ?? null)->toBe([['import' => 'aether-page-builder::uamsweb_block_kb_topics']]);
 });
 
 it('registers the topics block under its own fieldset once the page builder no longer ships it', function (): void {
@@ -220,9 +224,10 @@ it('registers the topics block under its own fieldset once the page builder no l
 });
 
 it('leaves the block alone when the registry already holds it', function (): void {
-    // Give the container a registry already holding the page builder's own registration
+    // Give the container a registry already holding a page builder registration of the block
     $registry = new BlockRegistry;
-    DefaultRegistrations::register($registry);
+    $registry->registerBlock('uamsweb_block_kb_topics', 'aether-page-builder::uamsweb_block_kb_topics', ['display' => 'Knowledge Base Topics', 'group' => 'interactive']);
+
     app()->instance(BlockRegistry::class, $registry);
 
     // Run the registration again against a block list that omits it, so only the registry can stop it
