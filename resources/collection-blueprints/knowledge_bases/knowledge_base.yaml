@@ -48,7 +48,7 @@ tabs:
                   field: uamsweb_header_graphic.image
           -
             handle: article_rating_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Enable Article Ratings'
               default: false
@@ -59,7 +59,7 @@ tabs:
         fields:
           -
             handle: knowledge_base_search_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Search Bar on Knowledge Base Page'
               default: true
@@ -135,7 +135,7 @@ tabs:
                 - sometimes
           -
             handle: topic_description_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Topic Descriptions'
               default: true
@@ -143,7 +143,7 @@ tabs:
                 - required
           -
             handle: topic_image_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Topic Featured Images'
               default: true
@@ -154,7 +154,7 @@ tabs:
         fields:
           -
             handle: title_short
-            field: uamsweb_common.title_short
+            field: aether-shared::uamsweb_common.title_short
             config:
               localizable: false
           -
@@ -184,7 +184,7 @@ tabs:
         fields:
           -
             handle: restriction_enabled
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Enable Content Restriction for This Knowledge Base'
               default: false
@@ -192,7 +192,7 @@ tabs:
                 - required
           -
             handle: restriction_global_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Apply Global Content Restriction for This Knowledge Base'
               localizable: false
@@ -285,7 +285,7 @@ tabs:
         fields:
           -
             handle: topic_search_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Search Bar on Topic Pages'
               default: false
@@ -350,7 +350,7 @@ tabs:
                 - required
           -
             handle: subtopic_description_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Subtopic Descriptions'
               default: true
@@ -358,7 +358,7 @@ tabs:
                 - required
           -
             handle: subtopic_image_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Subtopic Featured Images'
               default: true
@@ -421,7 +421,7 @@ tabs:
                 - sometimes
           -
             handle: topic_article_last_modified_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Article Last Modified Date'
               default: false
@@ -429,7 +429,7 @@ tabs:
                 - required
           -
             handle: topic_article_description_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Article Excerpts'
               default: true
@@ -437,7 +437,7 @@ tabs:
                 - required
           -
             handle: topic_article_image_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Article Featured Images'
               default: true
@@ -445,7 +445,7 @@ tabs:
                 - required
           -
             handle: topic_article_view_count_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Article View Count'
               default: false
@@ -453,7 +453,7 @@ tabs:
                 - required
           -
             handle: topic_article_like_count_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Article Like Count'
               default: false
@@ -464,7 +464,7 @@ tabs:
                 - sometimes
           -
             handle: topic_article_dislike_count_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Article Dislike Count'
               default: false
@@ -481,7 +481,7 @@ tabs:
         fields:
           -
             handle: article_last_modified_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Last Modified Date'
               default: true
@@ -503,7 +503,7 @@ tabs:
                 - sometimes
           -
             handle: article_creator_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Article Author'
               default: false
@@ -511,7 +511,7 @@ tabs:
                 - required
           -
             handle: article_estimated_reading_time_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Estimated Reading Time'
               default: false
@@ -522,7 +522,7 @@ tabs:
         fields:
           -
             handle: toc_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Enable Dynamic Table of Contents'
               default: false
@@ -583,7 +583,7 @@ tabs:
         fields:
           -
             handle: related_articles_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show Related Articles'
               default: true

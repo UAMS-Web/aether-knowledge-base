@@ -1,4 +1,4 @@
-Written against v0.2.0.
+Written against v0.3.0.
 
 Article ratings let a visitor like or dislike an article, and the add-on counts views and reactions in its own table. They are off for a knowledge base until an editor turns them on.
 
