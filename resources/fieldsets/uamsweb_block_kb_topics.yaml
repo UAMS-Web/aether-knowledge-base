@@ -51,7 +51,7 @@ fields:
         - required
   -
     handle: more_heading
-    field: uamsweb_common_block_footer_link.more_heading
+    field: aether-shared::uamsweb_common_block_footer_link.more_heading
     config:
       validate:
         - required
@@ -62,7 +62,7 @@ fields:
         more_query: 'equals true'
   -
     handle: more_button_text
-    field: uamsweb_common_block_footer_link.more_button_text
+    field: aether-shared::uamsweb_common_block_footer_link.more_button_text
     config:
       validate:
         - required
@@ -73,7 +73,7 @@ fields:
         more_query: 'equals true'
   -
     handle: more_button_url
-    field: uamsweb_common_block_footer_link.more_button_url
+    field: aether-shared::uamsweb_common_block_footer_link.more_button_url
     config:
       validate:
         - required

@@ -51,7 +51,7 @@ tabs:
         fields:
           -
             handle: title_short
-            field: uamsweb_common.title_short
+            field: aether-shared::uamsweb_common.title_short
             config:
               display: 'Short Topic Title'
               localizable: false
@@ -83,7 +83,7 @@ tabs:
         fields:
           -
             handle: restriction_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Enable Content Restriction for This Topic'
               default: false
