@@ -74,10 +74,10 @@ it('finds the references it checks', function (): void {
 });
 
 it('has no unprefixed reference to a fieldset the site is deleting', function (): void {
-    // Find references to the two shared fieldsets with no package namespace
+    // Find references to the three shared fieldsets with no package namespace
     $unprefixed = array_values(array_filter(
         sharedFieldReferences(),
-        fn (array $ref): bool => preg_match('/^uamsweb_common(_block_footer_link)?(\.|$)/', $ref['reference']) === 1,
+        fn (array $ref): bool => preg_match('/^uamsweb_common(_block_footer_link|_status)?(\.|$)/', $ref['reference']) === 1,
     ));
 
     // Expect none, naming any that is found
@@ -90,7 +90,7 @@ it('resolves every shared field the add-on points at with only the add-on depend
         sharedFieldReferences(),
         fn (array $ref): bool => $ref['kind'] === 'field' && preg_match('/^aether-(shared|page-builder)::/', $ref['reference']) === 1,
     ));
-    expect($fields)->toHaveCount(34);
+    expect($fields)->toHaveCount(37);
 
     // Resolve each through Statamic: the fieldset by its namespaced handle, then the field in it
     $unresolved = [];

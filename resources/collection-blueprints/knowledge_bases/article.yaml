@@ -267,7 +267,7 @@ tabs:
               localizable: false
           -
             handle: date
-            field: uamsweb_common_status.date
+            field: aether-shared::uamsweb_common_status.date
             config: {  }
           -
             handle: template
