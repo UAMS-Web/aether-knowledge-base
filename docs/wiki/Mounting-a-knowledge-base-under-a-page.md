@@ -1,4 +1,4 @@
-Written against v0.3.0.
+Written against v0.3.1.
 
 A knowledge base lives in the `knowledge_bases` collection, so by default it answers at a collection URL such as `/pediatric-radiology-resources`. Mounting serves it beneath a page in the `pages` structure instead.
 
