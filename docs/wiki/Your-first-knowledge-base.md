@@ -1,5 +1,3 @@
-Written against v0.3.1.
-
 By the end of this page there is a knowledge base with one topic and one article, each saved through the Control Panel under the structure rules the add-on enforces.
 
 It assumes the add-on is installed (see [Installation (README)](https://github.com/UAMS-Web/aether-knowledge-base#installation)) in a host application that has wired the four pieces listed in [What the host provides](What-the-host-provides.md), including a `knowledge_bases` collection.
