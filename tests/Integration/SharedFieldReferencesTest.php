@@ -85,14 +85,12 @@ it('has no unprefixed reference to a fieldset the site is deleting', function ()
 });
 
 it('resolves every shared field the add-on points at with only the add-on dependencies installed', function (): void {
-    // Collect the references this add-on points at the shared fields: aether-shared's, and the
-    // page builder's article_with_sets. The page builder's own uamsweb_common_block fieldset is
-    // left out: before its v0.3.0 it references uamsweb_common.true_false with no namespace.
+    // Collect every field reference into aether-shared and the page builder (#64)
     $fields = array_values(array_filter(
         sharedFieldReferences(),
-        fn (array $ref): bool => $ref['kind'] === 'field' && preg_match('/^(aether-shared::|aether-page-builder::article_with_sets\.)/', $ref['reference']) === 1,
+        fn (array $ref): bool => $ref['kind'] === 'field' && preg_match('/^aether-(shared|page-builder)::/', $ref['reference']) === 1,
     ));
-    expect($fields)->toHaveCount(29);
+    expect($fields)->toHaveCount(34);
 
     // Resolve each through Statamic: the fieldset by its namespaced handle, then the field in it
     $unresolved = [];
