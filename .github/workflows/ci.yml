@@ -9,7 +9,8 @@ name: CI
 # repository's own: they are not in the chain, so they stay here as plain jobs.
 #
 # THE PIN. `uses:` names a release tag of the reusable workflow, never a branch, so a change to
-# the chain reaches this repository only when the tag here moves. Dependabot does not move it.
+# the chain reaches this repository only when the tag here moves. Dependabot can move it:
+# `.github/dependabot.yml` ignores only the `pr-body-checks.yml` reference.
 # `mutate: true` with `mutate-advisory: true`. `src/` holds the knowledge base code, and a local
 # `composer mutate` over it scored 55.00% (1051 mutants: 576 tested, 365 uncovered, 108 untested,
 # 2 timeouts). The chain runs `composer mutate -- --min=100` over every PHP file under `src` that a
@@ -70,7 +71,7 @@ permissions:
 jobs:
   # The shared chain. Its checks report as `checks / <job name> (<operating system>)`.
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.28.2
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.1
     # Budget kill-switch: see the RUN_REMOTE_CI note in the header.
     if: vars.RUN_REMOTE_CI != 'false'
     with:
@@ -221,12 +222,12 @@ jobs:
   #   - php85: the locked dependencies on PHP 8.5.
   # The lowest bound is derived from the constraint in `composer.json`, never written here, so
   # raising the floor (when code starts to need a newer `statamic/cms` API) moves this leg with it.
-  # Check names carry no version number for the same reason: the ruleset's list stays stable.
+  # Check names carry no version number, so moving a version renames no check.
   # Only the `statamic/cms` dependency closure is lowered; the dev tooling stays locked. The
   # update rewrites `composer.lock` in the runner only.
   # Two jobs rather than one matrix job: a job skipped by the RUN_REMOTE_CI gate is skipped before
-  # a matrix expands, so it would report the literal name `Compatibility (${{ matrix.name }})` and
-  # the two required checks below would never report. Each job's `name:` is a required check.
+  # a matrix expands, so it would report the literal name `Compatibility (${{ matrix.name }})`.
+  # Neither job is a required check (see REQUIRED CHECKS in the header); `CI` needs both.
   compatibility-lowest:
     name: Compatibility (lowest statamic/cms)
     runs-on: ubuntu-latest
