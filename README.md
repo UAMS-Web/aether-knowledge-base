@@ -28,7 +28,7 @@ Four things need the host application and are not provided here. A host that ins
 ## Requirements
 
 - PHP 8.4 or later
-- Statamic 6.35 or later
+- Statamic 6.43.2 or later
 - `uams-web/aether-page-builder` 0.1 or later, which the add-on registers its block with
 - `uams-web/aether-shared` 0.3 or later, whose entry-class registry the add-on registers `KnowledgeBaseEntry` on
 - `uams-web/patches-statamic-cms` 1.4 or later in the host, which serves a collection's blueprints from an add-on (UAMS-Web/uams-statamic#1608)
