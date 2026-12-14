@@ -10,7 +10,7 @@ See the [`design-decision-forks`](../.claude/rules/design-decision-forks.md) rul
 
 ## How to add an entry
 
-Oldest first, one entry per closed decision, so **a new entry is appended to the end of the file**. Keep it terse; the issue carries the depth. Each entry is preceded by exactly one blank line, which `scripts/check-decision-log-order.mjs` enforces along with the date order. The file is marked `merge=union` in `.gitattributes`, so two branches that each append an entry merge without a conflict.
+Oldest first, one entry per closed decision, so **a new entry is appended to the end of the file**. Keep it terse; the issue carries the depth. Each entry is preceded by exactly one blank line, which `.claude/skills/decision-log/scripts/check-decision-log-order.mjs` enforces along with the date order. The file is marked `merge=union` in `.gitattributes`, so two branches that each append an entry merge without a conflict.
 
 ```markdown
 ## YYYY-MM-DD: <short decision title> (<#issue or area>)
@@ -65,3 +65,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Statamic's per-collection `entry_class`, ruled out on UAMS-Web/uams-statamic#1669: a class set in memory is lost on the next collection lookup, and `Entry::collection()` drops the initial path when it swaps an entry.
 
 **Companion.** `UAMS-Web/uams-statamic#1653`, `UAMS-Web/aether-people#238`.
+
+## 2026-12-14: The `statamic/cms` floor is `^6.43.2` (UAMS-Web/aether-knowledge-base#102)
+
+**Decision.** `composer.json` requires `statamic/cms` `^6.43.2`. The repository owner set the same floor for every repository.
+
+**Why.** `uams-web/patches-statamic-cms` pins an exact 6.43 release and the version in use is on the 6.43 or later line, so the older releases the former constraint allowed were not tested.
+
+**Rejected.** Keeping `^6.35`, which states support for releases that no test runs.
+
+**Companion.** `UAMS-Web/aether-knowledge-base#102`.

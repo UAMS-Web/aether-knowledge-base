@@ -34,11 +34,6 @@
             "words": ["encapsed", "narrowings", "nullsafe", "vararg"]
         },
         {
-            // `\nparatest`: a newline escape directly before the tool's name in a string.
-            "filename": ["scripts/check-slowest-class.php"],
-            "words": ["nparatest"]
-        },
-        {
             // A comment names the nullsafe operator.
             "filename": ["tests/Integration/Listeners/RefreshKnowledgeBaseMountUrisTest.php"],
             "words": ["nullsafe"]
