@@ -213,6 +213,20 @@ it('403s when the knowledge base has ratings disabled', function (): void {
         ->assertJson(['error' => 'Ratings are not enabled for this article.']);
 });
 
+it('404s and counts nothing for an article the visitor may not read', function (): void {
+    $article = ratingArticle();
+    $article->set('editors_only', true);
+    $article->saveQuietly();
+    /** @var string $id */
+    $id = $article->id();
+
+    postReact($this, $id, 'like')
+        ->assertNotFound()
+        ->assertJson(['error' => 'Article not found.']);
+
+    expect(ArticleEngagementCount::where('entry_id', $id)->exists())->toBeFalse();
+});
+
 it('404s for a non-article or unknown id', function (): void {
     /** @var string $topicId */
     $topicId = makeReactEntry('topic')->id();
