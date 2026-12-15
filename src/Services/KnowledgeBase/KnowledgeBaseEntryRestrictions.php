@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UAMSWebAetherKnowledgeBase\Services\KnowledgeBase;
 
 use Statamic\Entries\Entry;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Query\Builder;
@@ -33,6 +34,16 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
     private const string ROOT_BLUEPRINT = 'knowledge_base';
 
     /**
+     * The request-long memo of the restricted entry ids.
+     */
+    private const string IDS_MEMO = 'aether-knowledge-base.restricted-entry-ids';
+
+    /**
+     * The request-long memo of whether any knowledge base restricts.
+     */
+    private const string ENABLED_MEMO = 'aether-knowledge-base.restriction-enabled';
+
+    /**
      * The restriction on an entry, or null when it is open to everyone.
      *
      * @param  Entry  $entry  The entry being read
@@ -48,7 +59,15 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
         // Restrictions apply only under a knowledge base that enables them
         $lineage = $this->lineage($entry);
         $root = $lineage[\count($lineage) - 1];
-        if (! $this->isRoot($root) || ! $this->isOn($root, 'restriction_enabled')) {
+        // A localization placed outside its knowledge base in its own site's tree
+        // keeps the restriction of the entry it localizes
+        if (! $this->isRoot($root)) {
+            $origin = $entry->origin();
+
+            return $origin instanceof Entry ? $this->restrictionFor($origin) : null;
+        }
+
+        if (! $this->isOn($root, 'restriction_enabled')) {
             return null;
         }
 
@@ -65,23 +84,14 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
     /**
      * The ids of every restricted entry, in every site.
      *
+     * Every filtered listing asks, so the answer is worked out once a request.
+     *
      * @return list<string> The restricted entry ids
      */
     public function restrictedEntryIds(): iterable
     {
-        // Without an enabled knowledge base there is nothing to walk
-        if (! $this->anyRestrictionEnabled()) {
-            return [];
-        }
-
-        $ids = [];
-        foreach ($this->entries() as $entry) {
-            $id = $entry->id();
-
-            if (is_string($id) && $this->restrictionFor($entry) instanceof Restriction) {
-                $ids[] = $id;
-            }
-        }
+        /** @var list<string> $ids */
+        $ids = Blink::once(self::IDS_MEMO, fn (): array => $this->findRestrictedEntryIds());
 
         return $ids;
     }
@@ -93,29 +103,80 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
      */
     public function anyRestrictionEnabled(): bool
     {
-        return array_any(
-            $this->entries(),
-            fn (Entry $entry): bool => $this->isRoot($entry) && $this->isOn($entry, 'restriction_enabled')
-        );
+        return Blink::once(self::ENABLED_MEMO, fn (): bool => array_any(
+            $this->entries(self::ROOT_BLUEPRINT),
+            fn (Entry $root): bool => $this->isOn($root, 'restriction_enabled')
+        )) === true;
     }
 
     /**
-     * Every entry of the collection, in every site.
+     * Forget what was worked out, after the collection changed.
+     */
+    public function forget(): void
+    {
+        Blink::forget(self::IDS_MEMO);
+        Blink::forget(self::ENABLED_MEMO);
+    }
+
+    /**
+     * Whether the entry is a knowledge base root.
      *
+     * @param  Entry  $entry  The entry to check
+     * @return bool Whether it is
+     */
+    public function isRoot(Entry $entry): bool
+    {
+        $blueprint = $entry->blueprint();
+
+        return $blueprint instanceof Blueprint && $blueprint->handle() === self::ROOT_BLUEPRINT;
+    }
+
+    /**
+     * Work out the ids of every restricted entry.
+     *
+     * @return list<string> The restricted entry ids
+     */
+    private function findRestrictedEntryIds(): array
+    {
+        // Without an enabled knowledge base there is nothing to walk
+        if (! $this->anyRestrictionEnabled()) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($this->entries() as $entry) {
+            $id = $entry->id();
+
+            // Some entry drivers number their entries
+            if (is_scalar($id) && $this->restrictionFor($entry) instanceof Restriction) {
+                $ids[] = (string) $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * The entries of the collection, in every site.
+     *
+     * @param  string|null  $blueprint  Only the entries of this blueprint
      * @return list<Entry> The entries
      */
-    public function entries(): array
+    private function entries(?string $blueprint = null): array
     {
-        $entries = [];
-
         // A query, so a site without the collection gets no entries rather than an exception
         /** @var Builder $query */
         $query = EntryFacade::query();
         $query->where('collection', self::COLLECTION);
 
+        if ($blueprint !== null) {
+            $query->where('blueprint', $blueprint);
+        }
+
         /** @var iterable<mixed> $found */
         $found = $query->get();
 
+        $entries = [];
         foreach ($found as $entry) {
             if ($entry instanceof Entry) {
                 $entries[] = $entry;
@@ -154,19 +215,6 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
         }
 
         return $lineage;
-    }
-
-    /**
-     * Whether the entry is a knowledge base root.
-     *
-     * @param  Entry  $entry  The entry to check
-     * @return bool Whether it is
-     */
-    private function isRoot(Entry $entry): bool
-    {
-        $blueprint = $entry->blueprint();
-
-        return $blueprint instanceof Blueprint && $blueprint->handle() === self::ROOT_BLUEPRINT;
     }
 
     /**

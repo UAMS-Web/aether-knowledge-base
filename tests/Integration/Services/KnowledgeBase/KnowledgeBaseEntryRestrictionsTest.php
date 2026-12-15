@@ -12,6 +12,7 @@ use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Site;
 use Statamic\Facades\User as UserFacade;
 use Statamic\Query\Builder;
 use Statamic\StaticCaching\Cacher;
@@ -26,6 +27,7 @@ use UAMSWebAetherKnowledgeBase\Listeners\InvalidateRestrictedKnowledgeBasePages;
 use UAMSWebAetherKnowledgeBase\Scopes\KnowledgeBaseSubtreeArticles;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseEntryRestrictions;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
+use UAMSWebAetherKnowledgeBase\Tags\MountedKnowledgeBases;
 
 covers(KnowledgeBaseEntryRestrictions::class, InvalidateRestrictedKnowledgeBasePages::class);
 
@@ -362,22 +364,94 @@ it('leaves what the visitor cannot read out of the topic list query', function (
         ->and($render('topic'))->not->toContain('[subtopic]');
 });
 
-it('drops cached knowledge base pages after a save while one restricts', function (bool $enabled): void {
+it('keeps a localization outside its knowledge base as restricted as its origin', function (): void {
+    kbRestrictionTree(['kb' => kbEnabled(), 'own' => kbRestrictedTo('editors')]);
+
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
+        'fr' => ['name' => 'French', 'url' => '/fr/', 'locale' => 'fr_FR'],
+    ]);
+
+    /** @var StatamicCollection $collection */
+    $collection = Collection::findByHandle('knowledge_bases');
+    $collection->sites(['default', 'fr']);
+    $collection->save();
+
+    /** @var CollectionStructure $structure */
+    $structure = $collection->structure();
+
+    /** @var CollectionTree $french */
+    $french = $structure->makeTree('fr');
+    $french->save();
+
+    // A localization the other site's tree does not hold, as a quiet write can leave one:
+    // the add-on's validators refuse to place an article outside a topic
+    /** @var Entry $localization */
+    $localization = EntryFacade::make();
+    $localization->collection('knowledge_bases');
+    $localization->blueprint('article');
+    $localization->id('own-fr');
+    $localization->slug('own-fr');
+    $localization->locale('fr');
+    $localization->origin(kbRestrictionEntry('own'));
+    $localization->saveQuietly();
+    Blink::flush();
+
+    expect(app(KnowledgeBaseEntryRestrictions::class)->restrictionFor(kbRestrictionEntry('own-fr'))?->roles)->toBe(['editors']);
+});
+
+it('leaves a restricted knowledge base out of the mounted navigation', function (?array $roles, array $listed): void {
+    kbRestrictionTree(['kb' => ['mount_parent' => 'page'] + kbEnabled() + kbRestrictedTo('editors', 'restriction_global_query')]);
+    kbVisitor($roles);
+
+    /** @var MountedKnowledgeBases $tag */
+    $tag = app(MountedKnowledgeBases::class);
+    $tag->setContext([]);
+    $tag->setParameters(['under' => 'page', 'in' => 'default']);
+
+    expect(array_map(fn (Entry $root): mixed => $root->id(), array_values($tag->index())))->toBe($listed);
+})->with(['a guest' => [null, []], 'an allowed role' => [['editors'], ['kb']]]);
+
+it('renders no subtopics block over hidden subtopics', function (): void {
+    kbRestrictionTree(['kb' => kbEnabled(), 'subtopic' => kbRestrictedTo('editors')]);
+    kbVisitor(null);
+
+    // The query tag and the condition the topic list opens with
+    $view = (string) preg_replace(
+        '/\{\{#.*?#\}\}/s',
+        '',
+        (string) file_get_contents(dirname(__DIR__, 4).'/resources/views/knowledge_bases/_topic_list.antlers.html')
+    );
+    preg_match('/\{\{ collection:knowledge_bases [^}]*as="topics"[^}]*\}\}\s*\{\{ if [^}]*\}\}/', $view, $match);
+
+    $render = fn (string $id): string => (string) Antlers::parse(
+        ($match[0] ?? '').'BLOCK{{ /if }}{{ /collection:knowledge_bases }}',
+        ['id' => $id, 'has_displayable_subtopics' => true],
+        true
+    );
+
+    expect($render('kb'))->toContain('BLOCK')
+        ->and($render('topic'))->not->toContain('BLOCK');
+});
+
+it('clears the static cache when a restriction may have changed', function (bool $enabled, string $saved, bool $cleared): void {
     kbRestrictionTree(['kb' => ['restriction_enabled' => $enabled]]);
 
+    $flushes = 0;
     $cacher = Mockery::mock(Cacher::class);
     $cacher->shouldIgnoreMissing();
-
-    $dropped = [];
-    $cacher->shouldReceive('invalidateUrls')->andReturnUsing(function (array $urls) use (&$dropped): void {
-        $dropped[] = $urls;
+    $cacher->shouldReceive('flush')->andReturnUsing(function () use (&$flushes): void {
+        $flushes++;
     });
     app()->instance(Cacher::class, $cacher);
 
-    $own = kbRestrictionEntry('own');
-    $own->set('title', 'Changed');
-    $own->save();
+    $entry = kbRestrictionEntry($saved);
+    $entry->set('title', 'Changed');
+    $entry->save();
 
-    $knowledgeBasePages = array_filter($dropped, fn (array $urls): bool => count($urls) === 8);
-    expect($knowledgeBasePages !== [])->toBe($enabled);
-})->with(['enabled' => [true], 'disabled' => [false]]);
+    expect($flushes > 0)->toBe($cleared);
+})->with([
+    'an article while one restricts' => [true, 'own', true],
+    'an article while none restricts' => [false, 'own', false],
+    'a knowledge base that may have just opened' => [false, 'kb', true],
+]);

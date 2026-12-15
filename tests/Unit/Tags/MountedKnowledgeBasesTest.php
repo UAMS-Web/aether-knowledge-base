@@ -73,9 +73,15 @@ it('queries the current site by default and returns only non-empty roots mounted
     $emptyMounted->shouldReceive('get')->once()->with(KnowledgeBaseEntry::MOUNT_FIELD)->andReturn(['page-1']);
 
     $stringMounted = Mockery::mock(Entry::class);
+    // The access gate reads these of a root it is asked about; this one is open
+    $stringMounted->shouldReceive('value')->with('editors_only')->andReturn(null);
+    $stringMounted->shouldReceive('collectionHandle')->andReturn('pages');
     $stringMounted->shouldReceive('get')->once()->with(KnowledgeBaseEntry::MOUNT_FIELD)->andReturn('page-1');
 
     $arrayMounted = Mockery::mock(Entry::class);
+    // The access gate reads these of a root it is asked about; this one is open
+    $arrayMounted->shouldReceive('value')->with('editors_only')->andReturn(null);
+    $arrayMounted->shouldReceive('collectionHandle')->andReturn('pages');
     $arrayMounted->shouldReceive('get')->once()->with(KnowledgeBaseEntry::MOUNT_FIELD)->andReturn(['other', 'page-1']);
 
     $query = Mockery::mock(EntryQueryBuilder::class);

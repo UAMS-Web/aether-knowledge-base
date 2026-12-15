@@ -10,7 +10,7 @@
 {{# @TODO: add support for `$resolved_topics_count`, `$resolved_show_all_topics_label` field values #}}
 {{ collection:knowledge_bases blueprint:is="topic" :parent:is="id" as="topics" query_scope="hide_unreadable_entries" }}
 	{{# Only render the topics block if the entry has at least one displayable child topic #}}
-	{{ if has_displayable_subtopics }}
+	{{ if has_displayable_subtopics && !no_results }}
 		{{# Resolve $resolved_topic_image_query: false → false; true → true only if all displayable topics have featured_image_16_9 #}}
 		{{ if $resolved_topic_image_query === true }}
 			{{# Initialize a variable to store the result of checking if all displayable topics have a featured_image_16_9 value #}}

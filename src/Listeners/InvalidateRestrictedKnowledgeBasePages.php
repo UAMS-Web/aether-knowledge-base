@@ -12,12 +12,12 @@ use Statamic\Structures\CollectionTree;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseEntryRestrictions;
 
 /**
- * Drops statically cached knowledge base pages when a restriction may have changed.
+ * Clears the static cache when a restriction may have changed.
  *
- * A full static cache is served without the access gate, so a page cached while it was
- * open would still be served after it became restricted. Restriction is inherited, and
- * moving an entry can change it, so every knowledge base page is dropped while any
- * knowledge base enables restriction.
+ * A full static cache is served without the access gate, so a page cached while an
+ * entry was open would still be served after it became restricted. Restriction is
+ * inherited, moving an entry can change it, and any page on the site can list an
+ * entry, so the whole cache is cleared.
  */
 class InvalidateRestrictedKnowledgeBasePages
 {
@@ -33,27 +33,41 @@ class InvalidateRestrictedKnowledgeBasePages
     ) {}
 
     /**
-     * Drop the cached pages after a knowledge base entry or its structure is saved.
+     * Clear the static cache after a knowledge base entry or its structure is saved.
      *
      * @param  EntrySaved|CollectionTreeSaved  $event  The dispatched event
      */
     public function handle(EntrySaved|CollectionTreeSaved $event): void
     {
         // Only changes to the knowledge base collection can move a restriction
-        if ($this->handleOf($event) !== 'knowledge_bases' || ! $this->restrictions->anyRestrictionEnabled()) {
+        if ($this->handleOf($event) !== 'knowledge_bases') {
             return;
         }
 
-        $urls = [];
-        foreach ($this->restrictions->entries() as $entry) {
-            $url = $entry->absoluteUrl();
+        $this->restrictions->forget();
 
-            if (is_string($url)) {
-                $urls[] = $url;
-            }
+        // A saved knowledge base may have just turned restriction off, which leaves
+        // cached listings without the entries it opened
+        if ($this->savedRoot($event) || $this->restrictions->anyRestrictionEnabled()) {
+            $this->cacher->flush();
+        }
+    }
+
+    /**
+     * Whether the event saved a knowledge base root.
+     *
+     * @param  EntrySaved|CollectionTreeSaved  $event  The dispatched event
+     * @return bool Whether it did
+     */
+    private function savedRoot(EntrySaved|CollectionTreeSaved $event): bool
+    {
+        if (! $event instanceof EntrySaved) {
+            return false;
         }
 
-        $this->cacher->invalidateUrls($urls);
+        $entry = $event->entry;
+
+        return $entry instanceof Entry && $this->restrictions->isRoot($entry);
     }
 
     /**

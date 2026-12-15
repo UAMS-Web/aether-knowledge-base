@@ -11,6 +11,7 @@ use Statamic\Facades\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
@@ -82,6 +83,8 @@ class MountedKnowledgeBases extends Tags
                 true
             ))
             ->filter(fn (Entry $root): bool => $knowledgeBaseComputedFields->resolveHasDescendantArticles($root))
+            // Leave out a knowledge base this visitor may not read
+            ->filter(fn (Entry $root): bool => app(EntryAccess::class)->canView($root))
             ->values()
             ->all();
     }
