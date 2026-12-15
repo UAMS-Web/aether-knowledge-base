@@ -8,6 +8,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementRequestResolver;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
@@ -110,6 +111,21 @@ it('rejects an entry from another collection', function (): void {
     expect($resolver->resolvePublishedArticle($id))->toBeNull();
 });
 
+it('rejects an article the access gate refuses and resolves one it admits', function (): void {
+    $article = makeResolverEntry('knowledge_bases', 'article', 'gated');
+    /** @var string $id */
+    $id = $article->id();
+
+    $refusing = Mockery::mock(EntryAccess::class);
+    $refusing->shouldReceive('canView')->once()->andReturnFalse();
+    $admitting = Mockery::mock(EntryAccess::class);
+    $admitting->shouldReceive('canView')->once()->andReturnTrue();
+    $computed = app(KnowledgeBaseComputedFieldsService::class);
+
+    expect(new ArticleEngagementRequestResolver($computed, $refusing)->resolvePublishedArticle($id))->toBeNull()
+        ->and(new ArticleEngagementRequestResolver($computed, $admitting)->resolvePublishedArticle($id)?->id())->toBe($id);
+});
+
 it('rejects an unknown, empty, or null id', function (): void {
     /** @var ArticleEngagementRequestResolver $resolver */
     $resolver = $this->resolver;
@@ -128,7 +144,7 @@ it('reports ratings enabled from the ancestor toggle', function (): void {
         ->with($article, 'article_rating_query', false)
         ->andReturn(true);
 
-    expect(new ArticleEngagementRequestResolver($service)->ratingEnabled($article))->toBeTrue();
+    expect(new ArticleEngagementRequestResolver($service, Mockery::mock(EntryAccess::class))->ratingEnabled($article))->toBeTrue();
 });
 
 it('reports ratings disabled when the ancestor toggle is not exactly true', function (): void {
@@ -139,5 +155,5 @@ it('reports ratings disabled when the ancestor toggle is not exactly true', func
         ->with($article, 'article_rating_query', false)
         ->andReturn(false);
 
-    expect(new ArticleEngagementRequestResolver($service)->ratingEnabled($article))->toBeFalse();
+    expect(new ArticleEngagementRequestResolver($service, Mockery::mock(EntryAccess::class))->ratingEnabled($article))->toBeFalse();
 });

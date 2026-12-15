@@ -7,6 +7,7 @@ namespace UAMSWebAetherKnowledgeBase\Services\KnowledgeBase;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 
 /**
  * Resolves and gates the knowledge_bases article an engagement request targets.
@@ -14,22 +15,24 @@ use Statamic\Fields\Blueprint;
  * The public view / react endpoints accept an arbitrary entry id, so this resolver
  * is the trust boundary: it confirms the id names a published `article` in the
  * `knowledge_bases` collection before any counter is touched (a draft, a
- * non-article, or a foreign-collection entry resolves to null and the request is
- * rejected), and reports whether the article's knowledge base has ratings enabled.
+ * non-article, a foreign-collection entry, or an article the visitor may not read
+ * resolves to null and the request is rejected), and reports whether the article's knowledge base has ratings enabled.
  */
 final readonly class ArticleEngagementRequestResolver
 {
     /**
      * @param  KnowledgeBaseComputedFieldsService  $knowledgeBaseComputedFields  Resolves the ancestor knowledge_base's `article_rating_query` toggle
+     * @param  EntryAccess  $entryAccess  Answers whether the current visitor may read an article
      */
     public function __construct(
-        private KnowledgeBaseComputedFieldsService $knowledgeBaseComputedFields
+        private KnowledgeBaseComputedFieldsService $knowledgeBaseComputedFields,
+        private EntryAccess $entryAccess
     ) {}
 
     /**
      * Resolve a request id to the published knowledge_bases article it names, or
      * null when the id is absent, unknown, not an article, in another collection,
-     * or not published.
+     * not published, or one the current visitor may not read.
      *
      * @param  string|null  $id  The entry id from the request path
      * @return Entry|null The published article entry, or null when it fails any gate
@@ -72,7 +75,13 @@ final readonly class ArticleEngagementRequestResolver
             return null;
         }
 
-        // The id names a published article
+        // A visitor the access gate refuses is answered as for an unknown id, so
+        // neither a count nor the article's existence is disclosed
+        if (! $this->entryAccess->canView($entry)) {
+            return null;
+        }
+
+        // The id names a published article the visitor may read
         return $entry;
     }
 

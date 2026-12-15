@@ -112,6 +112,20 @@ it('does not double-count a view already recorded this session', function (): vo
     expect(ArticleEngagementCount::where('entry_id', $id)->value('views'))->toBe(5);
 });
 
+it('404s and counts nothing for an article the visitor may not read', function (): void {
+    $article = makeViewEntry();
+    $article->set('editors_only', true);
+    $article->saveQuietly();
+    /** @var string $id */
+    $id = $article->id();
+
+    postView($this, $id)
+        ->assertNotFound()
+        ->assertJson(['error' => 'Article not found.']);
+
+    expect(ArticleEngagementCount::where('entry_id', $id)->exists())->toBeFalse();
+});
+
 it('records the view in the session so a repeat is suppressed', function (): void {
     $article = makeViewEntry();
     /** @var string $id */
