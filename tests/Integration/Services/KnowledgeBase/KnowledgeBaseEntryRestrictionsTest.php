@@ -342,6 +342,26 @@ it("leaves what the visitor cannot read out of a topic's article list", function
     expect($html)->toContain('[open]')->not->toContain('[own]');
 });
 
+it('leaves what the visitor cannot read out of the topic list query', function (): void {
+    kbRestrictionTree(['kb' => kbEnabled(), 'subtopic' => kbRestrictedTo('editors')]);
+    kbVisitor(null);
+
+    // The query tag the topic list opens with, around a body that needs no host partial
+    preg_match(
+        '/\{\{ collection:knowledge_bases [^}]*as="topics"[^}]*\}\}/',
+        (string) file_get_contents(dirname(__DIR__, 4).'/resources/views/knowledge_bases/_topic_list.antlers.html'),
+        $match
+    );
+    $render = fn (string $id): string => (string) Antlers::parse(
+        ($match[0] ?? '').'{{ topics }}[{{ id }}]{{ /topics }}{{ /collection:knowledge_bases }}',
+        ['id' => $id],
+        true
+    );
+
+    expect($render('kb'))->toContain('[topic]', '[plain]')
+        ->and($render('topic'))->not->toContain('[subtopic]');
+});
+
 it('drops cached knowledge base pages after a save while one restricts', function (bool $enabled): void {
     kbRestrictionTree(['kb' => ['restriction_enabled' => $enabled]]);
 

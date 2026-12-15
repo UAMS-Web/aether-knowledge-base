@@ -8,7 +8,7 @@
 {{ $resolved_show_all_topics_label = ($resolved_current_blueprint == 'topic') ? show_all_subtopics_label : show_all_topics_label }}
 
 {{# @TODO: add support for `$resolved_topics_count`, `$resolved_show_all_topics_label` field values #}}
-{{ collection:knowledge_bases blueprint:is="topic" :parent:is="id" query_scope="hide_unreadable_entries" as="topics" }}
+{{ collection:knowledge_bases blueprint:is="topic" :parent:is="id" as="topics" query_scope="hide_unreadable_entries" }}
 	{{# Only render the topics block if the entry has at least one displayable child topic #}}
 	{{ if has_displayable_subtopics }}
 		{{# Resolve $resolved_topic_image_query: false → false; true → true only if all displayable topics have featured_image_16_9 #}}
