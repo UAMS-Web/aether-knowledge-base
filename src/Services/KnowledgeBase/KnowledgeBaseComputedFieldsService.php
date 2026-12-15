@@ -94,8 +94,10 @@ class KnowledgeBaseComputedFieldsService
 
             // Check if the parent page exists
             if (! $parentPage) {
-                // Break the loop if the parent page does not exist
-                break;
+                // No page above this one, so no knowledge_base ancestor exists. Returning
+                // here rather than breaking leaves no loop-control mutant that would turn
+                // this into an endless walk.
+                return null;
             }
 
             // Find the parent entry by its ID
