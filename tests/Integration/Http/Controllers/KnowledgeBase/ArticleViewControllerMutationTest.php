@@ -8,6 +8,7 @@ use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Http\Controllers\KnowledgeBase\ArticleViewController;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementRequestResolver;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService;
@@ -36,7 +37,7 @@ uses(MockeryPHPUnitIntegration::class);
  *     crawler: CrawlerDetector&MockInterface
  * }
  */
-function articleViewControllerHarness(): array
+function articleViewControllerHarness(bool $readable = true): array
 {
     /** @var ArticleEngagementService&MockInterface $store */
     $store = Mockery::mock(ArticleEngagementService::class);
@@ -46,11 +47,14 @@ function articleViewControllerHarness(): array
     $crawler = Mockery::mock(CrawlerDetector::class);
     /** @var KnowledgeBaseComputedFieldsService&MockInterface $computed */
     $computed = Mockery::mock(KnowledgeBaseComputedFieldsService::class);
+    /** @var EntryAccess&MockInterface $access */
+    $access = Mockery::mock(EntryAccess::class);
+    $access->shouldReceive('canView')->andReturn($readable);
 
     return [
         'controller' => new ArticleViewController(
             $store,
-            new ArticleEngagementRequestResolver($computed),
+            new ArticleEngagementRequestResolver($computed, $access),
             $session,
             $crawler,
         ),
@@ -111,6 +115,24 @@ it('returns 404 when the id is not a published article', function (): void {
             'POST',
         ),
         'missing',
+    );
+
+    expect($response->getStatusCode())->toBe(404)
+        ->and($response->getData(true))->toBe(['error' => 'Article not found.']);
+});
+
+it('returns 404 and counts nothing for an article the visitor may not read', function (): void {
+    $harness = articleViewControllerHarness(readable: false);
+    articleViewPublishedArticle('restricted');
+    $harness['store']->shouldReceive('incrementViews')->never();
+    $harness['store']->shouldReceive('counts')->never();
+    $harness['session']->shouldReceive('markViewed')->never();
+    $harness['session']->shouldReceive('reactionFor')->never();
+    $harness['crawler']->shouldReceive('isBot')->never();
+
+    $response = ($harness['controller'])(
+        Request::create('/!/kb/articles/restricted/view', 'POST'),
+        'restricted',
     );
 
     expect($response->getStatusCode())->toBe(404)

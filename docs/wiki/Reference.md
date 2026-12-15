@@ -44,8 +44,8 @@ Both are `POST`, exempt from CSRF verification, and limited by the `kb-engagemen
 
 | Route | Body | Responses |
 | --- | --- | --- |
-| `/!/kb/articles/{id}/view` (`kb.articles.view`) | none | the engagement snapshot; `404` when `id` is not a published article |
-| `/!/kb/articles/{id}/react` (`kb.articles.react`) | `reaction`: `like` or `dislike` | the engagement snapshot; `404` unknown article; `403` ratings not enabled; `422` invalid reaction |
+| `/!/kb/articles/{id}/view` (`kb.articles.view`) | none | the engagement snapshot; `404` when `id` is not a published article the visitor may read |
+| `/!/kb/articles/{id}/react` (`kb.articles.react`) | `reaction`: `like` or `dislike` | the engagement snapshot; `404` unknown article or one the visitor may not read; `403` ratings not enabled; `422` invalid reaction |
 
 Counts are stored in the `article_engagement_counts` table, which the add-on's migration creates.
 
