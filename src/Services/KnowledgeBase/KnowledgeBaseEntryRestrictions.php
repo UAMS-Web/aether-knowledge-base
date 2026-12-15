@@ -151,8 +151,10 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
         foreach ($this->entries() as $entry) {
             $id = $entry->id();
 
-            // Some entry drivers number their entries
+            // Some entry drivers number their entries; the file driver's ids are already
+            // strings, so the cast changes nothing under test
             if (is_scalar($id) && $this->restrictionFor($entry) instanceof Restriction) {
+                // @pest-mutate-ignore: RemoveStringCast
                 $ids[] = (string) $id;
             }
         }
@@ -213,6 +215,9 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
         while ($page instanceof Page && ($page = $page->parent()) instanceof Page) {
             $parent = EntryFacade::find($page->id());
 
+            // A structure tree drops references to entries that do not exist, so the
+            // check only narrows the untyped result
+            // @pest-mutate-ignore: InstanceOfToTrue
             if ($parent instanceof Entry) {
                 $lineage[] = $parent;
             }

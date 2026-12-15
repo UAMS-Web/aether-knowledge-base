@@ -580,3 +580,14 @@ it('asks again whether one restricts when an article is saved', function (): voi
 
     expect($flushes())->toBeGreaterThan(0);
 });
+
+it('leaves an entry that has not been saved yet open', function (): void {
+    kbRestrictionTree(['kb' => kbEnabled() + kbRestrictedTo('staff', 'restriction_global_query')]);
+
+    /** @var Entry $draft */
+    $draft = EntryFacade::make();
+    $draft->collection('knowledge_bases');
+    $draft->blueprint('article');
+
+    expect(app(KnowledgeBaseEntryRestrictions::class)->restrictionFor($draft))->toBeNull();
+});
