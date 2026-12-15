@@ -11,6 +11,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class, RequiresContentSubmodule::class);
@@ -35,7 +36,22 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class, RequiresContentSubmodule
  */
 beforeEach(function (): void {
     Blink::flush();
+
+    // Every entry is readable unless a test narrows it.
+    kbBindDirectChildReadable(fn (Entry $entry): bool => true);
 });
+
+/**
+ * Bind an access gate that answers each entry through the given callback.
+ *
+ * @param  callable(Entry): bool  $answer  Whether the visitor may read the entry
+ */
+function kbBindDirectChildReadable(callable $answer): void
+{
+    $access = Mockery::mock(EntryAccess::class);
+    $access->shouldReceive('canView')->andReturnUsing($answer);
+    app()->instance(EntryAccess::class, $access);
+}
 
 /**
  * Build a child structure-page double whose entry() resolves to the given entry
@@ -298,4 +314,37 @@ it('matches the old per-card published parent query count on real content', func
         expect($service->resolveDirectSubtopicCount($topic))->toBe($expectedSubtopics);
         expect($service->resolveDirectArticleCount($topic))->toBe($expectedArticles);
     });
+});
+
+it('leaves out direct children the visitor may not read, for both counts', function (): void {
+    $readableTopic = kbDirectChildEntry('topic');
+    $restrictedTopic = kbDirectChildEntry('topic');
+    $readableArticle = kbDirectChildEntry('article');
+    $restrictedArticle = kbDirectChildEntry('article');
+    kbBindDirectChildReadable(fn (Entry $entry): bool => $entry !== $restrictedTopic && $entry !== $restrictedArticle);
+
+    $children = [
+        kbDirectChildPage($readableTopic),
+        kbDirectChildPage($restrictedTopic),
+        kbDirectChildPage($readableArticle),
+        kbDirectChildPage($restrictedArticle),
+        kbDirectChildPage($restrictedArticle),
+    ];
+    $topics = kbParentWithDirectChildren('topic-mixed', $children);
+    $articles = kbParentWithDirectChildren('topic-mixed-articles', $children);
+
+    $service = new KnowledgeBaseComputedFieldsService;
+    expect($service->resolveDirectSubtopicCount($topics))->toBe(1)
+        ->and($service->resolveDirectArticleCount($articles))->toBe(1);
+});
+
+it('counts nothing when the visitor may read none of the children', function (): void {
+    kbBindDirectChildReadable(fn (Entry $entry): bool => false);
+
+    $entry = kbParentWithDirectChildren('topic-all-restricted', [
+        kbDirectChildPage(kbDirectChildEntry('article')),
+        kbDirectChildPage(kbDirectChildEntry('article')),
+    ]);
+
+    expect((new KnowledgeBaseComputedFieldsService)->resolveDirectArticleCount($entry))->toBe(0);
 });

@@ -7,6 +7,7 @@ use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(MockeryPHPUnitIntegration::class);
@@ -30,7 +31,22 @@ uses(MockeryPHPUnitIntegration::class);
  */
 beforeEach(function (): void {
     Blink::flush();
+
+    // Every entry is readable unless a test narrows it.
+    kbBindReadable(fn (Entry $entry): bool => true);
 });
+
+/**
+ * Bind an access gate that answers each entry through the given callback.
+ *
+ * @param  callable(Entry): bool  $answer  Whether the visitor may read the entry
+ */
+function kbBindReadable(callable $answer): void
+{
+    $access = Mockery::mock(EntryAccess::class);
+    $access->shouldReceive('canView')->andReturnUsing($answer);
+    app()->instance(EntryAccess::class, $access);
+}
 
 /**
  * Build a structure-page double that reports the given (possibly non-scalar) id.
@@ -66,7 +82,7 @@ function kbStubTopicWithDescendants(string $topicId, array $descendantPages): vo
 /**
  * Stub Entry::query() with a builder double that asserts the bulk article query is
  * scoped to the knowledge_bases collection, the exact descendant ids, the article
- * blueprint, and the published status — then returns the given match count. Bounds
+ * blueprint, and the published status — then returns that many matching articles. Bounds
  * query() to one call so the per-descendant recursion cannot be reintroduced.
  *
  * @param  list<string>  $expectedIds  The descendant ids the query must be scoped to
@@ -79,7 +95,8 @@ function kbExpectArticleQuery(array $expectedIds, int $count): void
     $builder->shouldReceive('whereIn')->with('id', $expectedIds)->once()->andReturnSelf();
     $builder->shouldReceive('where')->with('blueprint', 'article')->once()->andReturnSelf();
     $builder->shouldReceive('whereStatus')->with('published')->once()->andReturnSelf();
-    $builder->shouldReceive('count')->andReturn($count);
+    // The query returns the matching articles, each checked against the access gate.
+    $builder->shouldReceive('get')->andReturn(collect(array_fill(0, $count, Mockery::mock(Entry::class))));
 
     // Entry::query() yields the builder exactly once (bounded query count).
     EntryFacade::shouldReceive('query')->once()->andReturn($builder);
@@ -430,4 +447,55 @@ it('returns false for a knowledge_base root without a string id', function (): v
 
     // The flag resolves false rather than passing a null id to the string-typed walk.
     expect($service->resolveHasDescendantArticles($entry))->toBeFalse();
+});
+
+it('reports no descendant articles when the visitor may read none of them', function (): void {
+    $restricted = Mockery::mock(Entry::class);
+    $builder = Mockery::mock();
+    $builder->shouldReceive('where')->andReturnSelf();
+    $builder->shouldReceive('whereIn')->andReturnSelf();
+    $builder->shouldReceive('whereStatus')->andReturnSelf();
+    $builder->shouldReceive('get')->andReturn(collect([$restricted, $restricted]));
+    EntryFacade::shouldReceive('query')->once()->andReturn($builder);
+    kbStubTopicWithDescendants('topic-restricted', [kbDescendantPage('a-1'), kbDescendantPage('a-2')]);
+    kbBindReadable(fn (Entry $entry): bool => false);
+
+    expect((new KnowledgeBaseComputedFieldsService)->topicHasDescendantArticles('topic-restricted'))->toBeFalse();
+});
+
+it('reports descendant articles when the visitor may read one of several', function (): void {
+    $restricted = Mockery::mock(Entry::class);
+    $readable = Mockery::mock(Entry::class);
+    $builder = Mockery::mock();
+    $builder->shouldReceive('where')->andReturnSelf();
+    $builder->shouldReceive('whereIn')->andReturnSelf();
+    $builder->shouldReceive('whereStatus')->andReturnSelf();
+    $builder->shouldReceive('get')->andReturn(collect([$restricted, $readable]));
+    EntryFacade::shouldReceive('query')->once()->andReturn($builder);
+    kbStubTopicWithDescendants('topic-mixed', [kbDescendantPage('a-1'), kbDescendantPage('a-2')]);
+    kbBindReadable(fn (Entry $entry): bool => $entry === $readable);
+
+    expect((new KnowledgeBaseComputedFieldsService)->topicHasDescendantArticles('topic-mixed'))->toBeTrue();
+});
+
+it('does not offer a child topic the visitor may not read, even when it holds articles', function (): void {
+    /** @var KnowledgeBaseComputedFieldsService&MockInterface $service */
+    $service = Mockery::mock(KnowledgeBaseComputedFieldsService::class)->makePartial();
+
+    $entry = Mockery::mock(Entry::class);
+    $entry->shouldReceive('blueprint')->andReturn($blueprint = Mockery::mock());
+    $blueprint->shouldReceive('handle')->andReturn('knowledge_base');
+    $entry->shouldReceive('id')->andReturn('kb-1');
+
+    $childTopic = Mockery::mock(Entry::class);
+    $childTopic->shouldReceive('id')->andReturn('child-topic-1');
+    $builder = Mockery::mock();
+    $builder->shouldReceive('where')->andReturnSelf();
+    $builder->shouldReceive('whereStatus')->andReturnSelf();
+    $builder->shouldReceive('get')->andReturn(collect([$childTopic]));
+    EntryFacade::shouldReceive('query')->andReturn($builder);
+    $service->shouldReceive('topicHasDescendantArticles')->andReturn(true);
+    kbBindReadable(fn (Entry $topic): bool => false);
+
+    expect($service->entryHasDisplayableSubtopics($entry))->toBeFalse();
 });
