@@ -211,8 +211,8 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
 
         // Walk up the tree; an entry with no page has nothing above it
         $page = $entry->page();
-        $page = $page instanceof Page ? $page->parent() : null;
-        while ($page instanceof Page) {
+        $first = $page instanceof Page ? $page->parent() : null;
+        for ($page = $first; $page instanceof Page; $page = $page->parent()) {
             $parent = EntryFacade::find($page->id());
 
             // A structure tree drops references to entries that do not exist, so the
@@ -226,8 +226,6 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
                     break;
                 }
             }
-
-            $page = $page->parent();
         }
 
         return $lineage;
