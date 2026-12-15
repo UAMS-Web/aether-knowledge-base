@@ -591,3 +591,35 @@ it('leaves an entry that has not been saved yet open', function (): void {
 
     expect(app(KnowledgeBaseEntryRestrictions::class)->restrictionFor($draft))->toBeNull();
 });
+
+it('lets the nearest knowledge base govern when one is placed under another', function (): void {
+    kbRestrictionTree();
+
+    foreach (['inner' => ['knowledge_base', ['restriction_enabled' => true] + kbRestrictedTo('staff', 'restriction_global_query')], 'under-inner' => ['article', []]] as $id => [$blueprint, $data]) {
+        /** @var Entry $entry */
+        $entry = EntryFacade::make();
+        $entry->collection('knowledge_bases');
+        $entry->blueprint($blueprint);
+        $entry->id($id);
+        $entry->slug($id);
+        $entry->data($data);
+        $entry->saveQuietly();
+    }
+
+    /** @var StatamicCollection $collection */
+    $collection = Collection::findByHandle('knowledge_bases');
+    /** @var CollectionStructure $structure */
+    $structure = $collection->structure();
+    /** @var CollectionTree $tree */
+    $tree = $structure->in('default');
+    $tree->tree([['entry' => 'kb', 'children' => [
+        ['entry' => 'inner', 'children' => [['entry' => 'under-inner']]],
+    ]]]);
+    $tree->save();
+    Blink::flush();
+
+    $restrictions = app(KnowledgeBaseEntryRestrictions::class);
+
+    expect($restrictions->restrictionFor(kbRestrictionEntry('under-inner')))->not->toBeNull()
+        ->and($restrictions->restrictionFor(kbRestrictionEntry('inner')))->not->toBeNull();
+});

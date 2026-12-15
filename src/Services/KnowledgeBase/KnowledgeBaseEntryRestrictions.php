@@ -205,8 +205,6 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
         $lineage = [$entry];
 
         // A knowledge base root has nothing above it that restricts it
-        // Only saves a lookup: a knowledge base is top-level, so the walk finds nothing above it
-        // @pest-mutate-ignore: RemoveEarlyReturn
         if ($this->isRoot($entry)) {
             return $lineage;
         }
@@ -222,6 +220,11 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
             // @pest-mutate-ignore: InstanceOfToTrue
             if ($parent instanceof Entry) {
                 $lineage[] = $parent;
+
+                // The nearest knowledge base governs, even one placed under another
+                if ($this->isRoot($parent)) {
+                    break;
+                }
             }
 
             $page = $page->parent();
