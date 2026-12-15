@@ -14,6 +14,7 @@ use Statamic\Fields\Field;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\Page;
 use Statamic\Structures\Pages;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 
 /**
  * Registers and resolves knowledge_bases collection computed fields from the root
@@ -93,8 +94,10 @@ class KnowledgeBaseComputedFieldsService
 
             // Check if the parent page exists
             if (! $parentPage) {
-                // Break the loop if the parent page does not exist
-                break;
+                // No page above this one, so no knowledge_base ancestor exists. Returning
+                // here rather than breaking leaves no loop-control mutant that would turn
+                // this into an endless walk.
+                return null;
             }
 
             // Find the parent entry by its ID
@@ -240,8 +243,33 @@ class KnowledgeBaseComputedFieldsService
         // published descendant article, so drafts must not keep a topic alive.
         $entryQuery->whereStatus('published');
 
-        // The topic has descendant articles when any published descendant is an article
-        return $entryQuery->count() > 0;
+        // The topic has descendant articles when a published descendant article is
+        // one the visitor may read: a topic holding only restricted articles is empty
+        // to them, and the empty-topic redirect then applies.
+        /** @var iterable<Entry> $articles */
+        $articles = $entryQuery->get();
+
+        foreach ($articles as $article) {
+            if ($this->visitorMayRead($article)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the current visitor may read the entry, as the access gate decides.
+     *
+     * Counts and emptiness flags leave out what the gate refuses, so a card never
+     * advertises an entry the visitor cannot open.
+     *
+     * @param  Entry  $entry  The knowledge_bases entry being counted or tested
+     * @return bool Whether the visitor may read it
+     */
+    protected function visitorMayRead(Entry $entry): bool
+    {
+        return app(EntryAccess::class)->canView($entry);
     }
 
     /**
@@ -301,8 +329,9 @@ class KnowledgeBaseComputedFieldsService
             // Read the child topic's id (structure entry ids are strings)
             $topicId = $topic->id();
 
-            // Check if the child topic has published descendant articles
-            if (is_string($topicId) && $this->topicHasDescendantArticles($topicId)) {
+            // A topic the visitor may not read is not offered, whatever it holds. Check
+            // if the child topic has published descendant articles the visitor may read
+            if (is_string($topicId) && $this->visitorMayRead($topic) && $this->topicHasDescendantArticles($topicId)) {
                 // Return true to indicate that the entry has at least one displayable child topic
                 return true;
             }
@@ -501,7 +530,12 @@ class KnowledgeBaseComputedFieldsService
             // be counted as published.
             /** @var Blueprint $childBlueprint */
             $childBlueprint = $childEntry->blueprint();
-            if ($childBlueprint->handle() === $blueprint && $childEntry->status() === 'published') {
+            // The visitor's gate decides the rest: an entry they may not read is not counted.
+            if (
+                $childBlueprint->handle() === $blueprint
+                && $childEntry->status() === 'published'
+                && $this->visitorMayRead($childEntry)
+            ) {
                 $count++;
             }
         }

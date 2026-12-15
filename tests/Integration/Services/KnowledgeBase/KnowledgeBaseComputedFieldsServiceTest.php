@@ -8,6 +8,8 @@ use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
+covers(KnowledgeBaseComputedFieldsService::class);
+
 uses(MockeryPHPUnitIntegration::class);
 
 /**

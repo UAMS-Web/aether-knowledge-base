@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\File;
 use Statamic\Facades\Blueprint;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
+covers(KnowledgeBaseComputedFieldsService::class);
+
 /**
  * The ancestor computed fields read their defaults from the `knowledge_base` blueprint the
  * add-on serves (#41). The `collections.knowledge_bases.knowledge_base` handle resolves only
