@@ -51,7 +51,7 @@
 						{{# Get entry content for current topic ID from topic_list #}}
 						{{ get_content from="{value}" }}
 							{{# Check if topic entry is published before rendering #}}
-							{{ if published }}
+							{{ if published && {can_view_entry :id="id"} }}
 								{{# Render topic box for this specific topic #}}
 								{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" query_scope="knowledge_base_article_children" :topic_article_limit="topic_article_limit" }}
 							{{ /if }}
@@ -61,7 +61,7 @@
 				{{# Otherwise, topic source is 'all' (show all topics) #}}
 				{{ else }}
 					{{# Loop through all published topics in knowledge_bases collection #}}
-					{{ collection:knowledge_bases blueprint:is="topic" }}
+					{{ collection:knowledge_bases blueprint:is="topic" query_scope="hide_unreadable_entries" }}
 						{{# Render topic box for each topic #}}
 						{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" query_scope="knowledge_base_article_children" :topic_article_limit="topic_article_limit" }}
 					{{ /collection:knowledge_bases }}

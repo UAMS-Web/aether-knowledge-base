@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2087e5d62a3f5d2792b29a4216ed8577",
+    "content-hash": "cd92e3710aa13d87637f15f6b5ecec77",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9789,17 +9789,93 @@
             "time": "2026-12-08T02:24:51+00:00"
         },
         {
-            "name": "uams-web/aether-shared",
-            "version": "v0.13.0",
+            "name": "uams-web/aether-publishing",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "2d5684cd0f1a22bbd66a4967646e08b319c66c4e"
+                "url": "https://github.com/UAMS-Web/aether-publishing.git",
+                "reference": "bc248f45a5c9cb9ab6851f737d746b660335b304"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/2d5684cd0f1a22bbd66a4967646e08b319c66c4e",
-                "reference": "2d5684cd0f1a22bbd66a4967646e08b319c66c4e",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-publishing/zipball/bc248f45a5c9cb9ab6851f737d746b660335b304",
+                "reference": "bc248f45a5c9cb9ab6851f737d746b660335b304",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-shared": "^0.14"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\Publishing\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Publishing",
+                    "description": "Publishes and unpublishes entries on a schedule, and gates editors-only and password-protected entries."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\Publishing\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "The save-time publishing workflow for UAMS Statamic sites: applies scheduled publishing and gates editors-only and password-protected entries.",
+            "homepage": "https://github.com/UAMS-Web/aether-publishing",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-publishing/issues",
+                "source": "https://github.com/UAMS-Web/aether-publishing"
+            },
+            "time": "2026-12-13T21:36:42+00:00",
+            "published-time": "2026-12-13T21:48:00+00:00"
+        },
+        {
+            "name": "uams-web/aether-shared",
+            "version": "v0.14.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-shared.git",
+                "reference": "ee06239cf995a68827dc2f979059a31155d643e8"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/ee06239cf995a68827dc2f979059a31155d643e8",
+                "reference": "ee06239cf995a68827dc2f979059a31155d643e8",
                 "shasum": ""
             },
             "require": {
@@ -9863,8 +9939,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-12T17:49:15+00:00",
-            "published-time": "2026-12-12T17:51:49+00:00"
+            "time": "2026-12-13T20:25:01+00:00",
+            "published-time": "2026-12-13T20:27:05+00:00"
         },
         {
             "name": "ueberdosis/tiptap-php",

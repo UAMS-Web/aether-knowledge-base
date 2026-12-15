@@ -75,3 +75,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Keeping `^6.35`, which states support for releases that no test runs.
 
 **Companion.** `UAMS-Web/aether-knowledge-base#102`.
+
+## 2026-12-14: Knowledge base restrictions are supplied to the publishing access gate (UAMS-Web/aether-knowledge-base#94)
+
+**Decision.** The add-on requires `uams-web/aether-publishing` `^0.4` and tags a supplier of `SuppliesEntryRestrictions`. It decides who may read an entry from the "Restrict Access" fields; the gate does the refusing.
+
+**Why.** The repository owner ruled that enforcement lives in `aether-publishing` only. A required dependency means a site cannot install this add-on and serve restricted articles to everyone for want of the gate.
+
+**Rejected.** An optional dependency, under which the restriction fields would do nothing and say nothing on a site without the gate. A gate of this add-on's own, which would be a second set of access rules.
+
+**Companion.** `UAMS-Web/uams-statamic#2056`.

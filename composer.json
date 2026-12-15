@@ -61,6 +61,7 @@
         "php": "^8.4",
         "statamic/cms": "^6.43.2",
         "uams-web/aether-page-builder": ">=0.1 <1.0",
+        "uams-web/aether-publishing": "^0.4",
         "uams-web/aether-shared": ">=0.8 <1.0"
     },
     "require-dev": {

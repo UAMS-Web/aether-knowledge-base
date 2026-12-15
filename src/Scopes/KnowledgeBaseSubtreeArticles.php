@@ -6,6 +6,7 @@ namespace UAMSWebAetherKnowledgeBase\Scopes;
 
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 
 /**
@@ -75,11 +76,14 @@ class KnowledgeBaseSubtreeArticles extends Scope
         // Resolve the published article ids within the subtree rooted at the entry
         $articleIds = $this->subtreeArticleIds->forRoot($rootId);
 
-        // Intersect the search results with the subtree's published article ids;
+        // Leave out the articles this visitor may not read
+        $readableIds = array_values(array_diff($articleIds, app(EntryAccess::class)->hiddenEntryIds()));
+
+        // Intersect the search results with the subtree's readable article ids;
         // an empty set correctly yields no results for an empty subtree.
         $query->whereIn(
             'id',
-            $articleIds
+            $readableIds
         );
     }
 }

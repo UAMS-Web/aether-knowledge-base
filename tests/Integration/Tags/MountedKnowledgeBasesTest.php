@@ -106,6 +106,10 @@ function mountedKnowledgeBasesFakeRoot(
     $root = Mockery::mock(Entry::class);
     $root->shouldReceive('get')->with(KnowledgeBaseEntry::MOUNT_FIELD)->andReturn($mount);
 
+    // The access gate reads these of a root it is asked about; this one is open
+    $root->shouldReceive('value')->with('editors_only')->andReturn(null);
+    $root->shouldReceive('collectionHandle')->andReturn('pages');
+
     // The tag asks the service whether this root is non-empty (only when it
     // passes the mount filter; allowing zero calls keeps mount-miss roots valid).
     $service->shouldReceive('resolveHasDescendantArticles')->with($root)->andReturn($hasArticles);

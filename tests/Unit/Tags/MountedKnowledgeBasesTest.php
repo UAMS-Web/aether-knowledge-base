@@ -73,9 +73,15 @@ it('queries the current site by default and returns only non-empty roots mounted
     $emptyMounted->shouldReceive('get')->once()->with(KnowledgeBaseEntry::MOUNT_FIELD)->andReturn(['page-1']);
 
     $stringMounted = Mockery::mock(Entry::class);
+    // The access gate reads these of a root it is asked about; this one is open
+    $stringMounted->shouldReceive('value')->with('editors_only')->andReturn(null);
+    $stringMounted->shouldReceive('collectionHandle')->andReturn('pages');
     $stringMounted->shouldReceive('get')->once()->with(KnowledgeBaseEntry::MOUNT_FIELD)->andReturn('page-1');
 
     $arrayMounted = Mockery::mock(Entry::class);
+    // The access gate reads these of a root it is asked about; this one is open
+    $arrayMounted->shouldReceive('value')->with('editors_only')->andReturn(null);
+    $arrayMounted->shouldReceive('collectionHandle')->andReturn('pages');
     $arrayMounted->shouldReceive('get')->once()->with(KnowledgeBaseEntry::MOUNT_FIELD)->andReturn(['other', 'page-1']);
 
     $query = Mockery::mock(EntryQueryBuilder::class);
@@ -101,8 +107,9 @@ it('queries the current site by default and returns only non-empty roots mounted
 
     $result = makeMountedKnowledgeBasesTag(['under' => 'page-1'])->index();
 
-    expect($result)->toBe([$stringMounted, $arrayMounted])
-        ->and(array_keys($result))->toBe([0, 1]);
+    // Compared with `===`, which checks the keys too: a failed `toBe()` exports the
+    // doubles, which is slow enough to time a mutant out
+    expect($result === [$stringMounted, $arrayMounted])->toBeTrue();
 });
 
 it('queries the explicit in site handle when provided', function (): void {
