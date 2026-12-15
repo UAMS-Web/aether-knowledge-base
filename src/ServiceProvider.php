@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\View;
 use Statamic\Facades\Blueprint;
 use Statamic\Providers\AddonServiceProvider;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
+use UAMSWeb\Aether\Publishing\Contracts\SuppliesEntryRestrictions;
 use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\ComputedFields\Registration\ArticleEngagementComputedsRegistrar;
 use UAMSWebAetherKnowledgeBase\Services\ComputedFields\Registration\KnowledgeBaseCollectionComputedsRegistrar;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseEntryRestrictions;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
 /**
@@ -92,6 +94,9 @@ class ServiceProvider extends AddonServiceProvider
 
         // Build `knowledge_bases` rows as this add-on's entry class, through the registry a host reads (UAMS-Web/uams-statamic#1653)
         $this->app->make(EntryClassRegistry::class)->register(self::KNOWLEDGE_BASE_COLLECTION, KnowledgeBaseEntry::class);
+
+        // Tell the publishing access gate who may read each restricted knowledge base entry
+        $this->app->tag([KnowledgeBaseEntryRestrictions::class], SuppliesEntryRestrictions::TAG);
 
         // Find the page builder's shipped registry data, which names the blocks it registers itself
         // getFileName() returns a string for a loaded class; the cast only narrows its string|false type for static analysis

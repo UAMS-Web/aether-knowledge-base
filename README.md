@@ -11,6 +11,7 @@ A Statamic add-on that holds knowledge bases and knowledge base tags for UAMS St
 - **Tags**: `mounted_knowledge_bases` and `knowledge_base_mount_redirect`.
 - **Listeners** that validate a knowledge base entry and its tree when saved, and that keep mounted knowledge base URIs in step with their mount-parent pages.
 - **Computed fields** on `knowledge_bases`: the structural flags and counts, the ancestor-inherited settings, and the article view and like counts.
+- **Restricted content**: the "Restrict Access" fields of a knowledge base, topic or article, enforced by the access gate in `uams-web/aether-publishing`. See [the reference](docs/wiki/Reference.md#restricted-content).
 - **Article engagement**: the `kb.articles.view` and `kb.articles.react` endpoints (`/!/kb/articles/{id}/view` and `/react`), their `kb-engagement` rate limiter and the `article_engagement_counts` table.
 
 ## What stays in the host
@@ -30,6 +31,7 @@ Four things need the host application and are not provided here. A host that ins
 - PHP 8.4 or later
 - Statamic 6.43.2 or later
 - `uams-web/aether-page-builder` 0.1 or later, which the add-on registers its block with
+- `uams-web/aether-publishing` 0.4, whose access gate refuses a restricted entry to a visitor who may not read it
 - `uams-web/aether-shared` 0.3 or later, whose entry-class registry the add-on registers `KnowledgeBaseEntry` on
 - `uams-web/patches-statamic-cms` 1.4 or later in the host, which serves a collection's blueprints from an add-on (UAMS-Web/uams-statamic#1608)
 

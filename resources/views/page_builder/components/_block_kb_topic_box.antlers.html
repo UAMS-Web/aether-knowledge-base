@@ -4,10 +4,11 @@
 	@set page.page_builder.uamsweb_block_*
 #}}
 
-{{# Query relevant knowledge base articles for the current topic #}}
+{{# Query relevant knowledge base articles for the current topic, leaving out what the visitor may not read #}}
+{{ $box_scopes = query_scope ? "{query_scope}|hide_unreadable_entries" : 'hide_unreadable_entries' }}
 {{ collection:knowledge_bases
 	blueprint:is="article"
-	query_scope="{{ query_scope }}"
+	:query_scope="$box_scopes"
 	parent="{{ id }}"
 	status:is="published"
 	as="entries"
