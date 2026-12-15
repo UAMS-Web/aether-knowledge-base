@@ -67,6 +67,8 @@ class InvalidateRestrictedKnowledgeBasePages
 
         $entry = $event->entry;
 
+        // The events carry these types; the check narrows the untyped property
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $entry instanceof Entry && $this->restrictions->isRoot($entry);
     }
 
@@ -80,9 +82,13 @@ class InvalidateRestrictedKnowledgeBasePages
     {
         if ($event instanceof EntrySaved) {
             $entry = $event->entry;
+            // The events carry these types; the check narrows the untyped property
+            // @pest-mutate-ignore: InstanceOfToTrue
             $handle = $entry instanceof Entry ? $entry->collectionHandle() : null;
         } else {
             $tree = $event->tree;
+            // The events carry these types; the check narrows the untyped property
+            // @pest-mutate-ignore: InstanceOfToTrue
             $handle = $tree instanceof CollectionTree ? $tree->handle() : null;
         }
 

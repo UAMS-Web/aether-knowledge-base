@@ -128,6 +128,8 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
     {
         $blueprint = $entry->blueprint();
 
+        // An entry always has a blueprint; the check narrows the untyped return
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $blueprint instanceof Blueprint && $blueprint->handle() === self::ROOT_BLUEPRINT;
     }
 
@@ -139,6 +141,8 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
     private function findRestrictedEntryIds(): array
     {
         // Without an enabled knowledge base there is nothing to walk
+        // Only saves time: with none enabled, every entry below is open anyway
+        // @pest-mutate-ignore: RemoveEarlyReturn
         if (! $this->anyRestrictionEnabled()) {
             return [];
         }
@@ -178,6 +182,8 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
 
         $entries = [];
         foreach ($found as $entry) {
+            // The query returns entries; the check narrows the untyped result
+            // @pest-mutate-ignore: InstanceOfToTrue
             if ($entry instanceof Entry) {
                 $entries[] = $entry;
             }
@@ -197,6 +203,8 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
         $lineage = [$entry];
 
         // A knowledge base root has nothing above it that restricts it
+        // Only saves a lookup: a knowledge base is top-level, so the walk finds nothing above it
+        // @pest-mutate-ignore: RemoveEarlyReturn
         if ($this->isRoot($entry)) {
             return $lineage;
         }
@@ -207,10 +215,6 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
 
             if ($parent instanceof Entry) {
                 $lineage[] = $parent;
-
-                if ($this->isRoot($parent)) {
-                    break;
-                }
             }
         }
 
@@ -241,7 +245,7 @@ final class KnowledgeBaseEntryRestrictions implements SuppliesEntryRestrictions
     private function restrictionOf(Entry $entry): Restriction
     {
         $categories = $this->strings($entry->value('restriction_category'));
-        $selected = fn (string $category, string $field): array => \in_array($category, $categories, true)
+        $selected = fn (string $category, string $field): array => in_array($category, $categories, true)
             ? $this->strings($entry->value($field))
             : [];
 

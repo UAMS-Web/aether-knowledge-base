@@ -22,10 +22,12 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Scope;
 use UAMSWeb\Aether\PageBuilder\BlockRegistry;
+use UAMSWeb\Aether\Publishing\Contracts\SuppliesEntryRestrictions;
 use UAMSWebAetherKnowledgeBase\Listeners\RefreshKnowledgeBaseMountUris;
 use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseTree;
 use UAMSWebAetherKnowledgeBase\ServiceProvider;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseEntryRestrictions;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
 /**
@@ -317,3 +319,21 @@ it('registers the tags under the handles the templates use', function (string $h
     'mounted_knowledge_bases',
     'knowledge_base_mount_redirect',
 ]);
+
+it('tags the supplier the publishing access gate asks', function (): void {
+    $suppliers = iterator_to_array(app()->tagged(SuppliesEntryRestrictions::TAG), false);
+
+    expect(array_any($suppliers, fn (mixed $supplier): bool => $supplier instanceof KnowledgeBaseEntryRestrictions))->toBeTrue();
+});
+
+it('finds the registry data the page builder ships', function (): void {
+    $provider = app()->getProvider(ServiceProvider::class);
+    $directory = new ReflectionProperty(ServiceProvider::class, 'pageBuilderRegistryDirectory')->getValue($provider);
+
+    if (! is_string($directory)) {
+        throw new RuntimeException('The provider holds no registry directory.');
+    }
+
+    expect(str_replace('\\', '/', $directory))->toEndWith('/aether-page-builder/resources/registry')
+        ->and(is_dir($directory))->toBeTrue();
+});

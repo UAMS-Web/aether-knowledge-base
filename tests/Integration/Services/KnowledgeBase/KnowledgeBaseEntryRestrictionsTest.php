@@ -29,7 +29,7 @@ use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseEntryRestrict
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 use UAMSWebAetherKnowledgeBase\Tags\MountedKnowledgeBases;
 
-covers(KnowledgeBaseEntryRestrictions::class, InvalidateRestrictedKnowledgeBasePages::class);
+covers(KnowledgeBaseEntryRestrictions::class, InvalidateRestrictedKnowledgeBasePages::class, KnowledgeBaseSubtreeArticles::class);
 
 // The entries saved here are removed after each test, so no other file reads them
 uses(PreventsSavingStacheItemsToDisk::class);
@@ -59,6 +59,7 @@ beforeEach(function (): void {
     }
 
     Blueprint::addNamespace('collections.knowledge_bases', $this->blueprintDirectory);
+    Blueprint::addNamespace('collections.pages', $this->blueprintDirectory);
 });
 
 afterEach(function (): void {
@@ -173,6 +174,27 @@ function kbStubListPartials(): void
     File::put($stubs.'/knowledge_bases/_article_list.antlers.html', '<h2>{{ heading }}</h2>{{ slot }}');
     File::put($stubs.'/knowledge_bases/_article_card.antlers.html', '[{{ id }}]');
     View::prependLocation($stubs);
+}
+
+/**
+ * Put a cacher double in place and return how often it has been flushed.
+ *
+ * @return Closure(): int
+ */
+function kbCountFlushes(): Closure
+{
+    $flushes = 0;
+    $cacher = Mockery::mock(Cacher::class);
+    $cacher->shouldIgnoreMissing();
+
+    $cacher->shouldReceive('flush')->andReturnUsing(function () use (&$flushes): void {
+        $flushes++;
+    });
+    app()->instance(Cacher::class, $cacher);
+
+    return function () use (&$flushes): int {
+        return $flushes;
+    };
 }
 
 /**
@@ -437,21 +459,124 @@ it('renders no subtopics block over hidden subtopics', function (): void {
 it('clears the static cache when a restriction may have changed', function (bool $enabled, string $saved, bool $cleared): void {
     kbRestrictionTree(['kb' => ['restriction_enabled' => $enabled]]);
 
-    $flushes = 0;
-    $cacher = Mockery::mock(Cacher::class);
-    $cacher->shouldIgnoreMissing();
-    $cacher->shouldReceive('flush')->andReturnUsing(function () use (&$flushes): void {
-        $flushes++;
-    });
-    app()->instance(Cacher::class, $cacher);
+    $flushes = kbCountFlushes();
 
     $entry = kbRestrictionEntry($saved);
     $entry->set('title', 'Changed');
     $entry->save();
 
-    expect($flushes > 0)->toBe($cleared);
+    expect($flushes() > 0)->toBe($cleared);
 })->with([
     'an article while one restricts' => [true, 'own', true],
     'an article while none restricts' => [false, 'own', false],
     'a knowledge base that may have just opened' => [false, 'kb', true],
 ]);
+
+/**
+ * Save an entry of another collection carrying a knowledge base's blueprint and fields.
+ */
+function kbRestrictionLookalike(): void
+{
+    /** @var StatamicCollection $pages */
+    $pages = Collection::make('pages');
+    $pages->save();
+
+    /** @var Entry $page */
+    $page = EntryFacade::make();
+    $page->collection('pages');
+    $page->blueprint('knowledge_base');
+    $page->id('lookalike');
+    $page->slug('lookalike');
+    $page->data(['restriction_enabled' => true, 'restriction_global_query' => true]);
+    $page->saveQuietly();
+    Blink::flush();
+}
+
+it("neither restricts nor is enabled by another collection's entry that looks like a knowledge base", function (): void {
+    kbRestrictionLookalike();
+    $restrictions = app(KnowledgeBaseEntryRestrictions::class);
+
+    expect($restrictions->restrictionFor(kbRestrictionEntry('lookalike')))->toBeNull()
+        ->and($restrictions->anyRestrictionEnabled())->toBeFalse();
+});
+
+it('is enabled by a knowledge base, not by a field left on an article', function (): void {
+    kbRestrictionTree(['own' => ['restriction_enabled' => true]]);
+
+    expect(app(KnowledgeBaseEntryRestrictions::class)->anyRestrictionEnabled())->toBeFalse();
+});
+
+it('leaves an article that is in no tree and localizes nothing open', function (): void {
+    kbRestrictionTree(['kb' => kbEnabled() + kbRestrictedTo('staff', 'restriction_global_query')]);
+
+    /** @var Entry $stray */
+    $stray = EntryFacade::make();
+    $stray->collection('knowledge_bases');
+    $stray->blueprint('article');
+    $stray->id('stray');
+    $stray->slug('stray');
+    $stray->saveQuietly();
+    Blink::flush();
+
+    expect(app(KnowledgeBaseEntryRestrictions::class)->restrictionFor(kbRestrictionEntry('stray')))->toBeNull();
+});
+
+it('works the restricted ids out once, until told the collection changed', function (): void {
+    kbRestrictionTree(['topic' => kbRestrictedTo('staff')]);
+    $restrictions = app(KnowledgeBaseEntryRestrictions::class);
+
+    expect($restrictions->restrictedEntryIds())->toBe([]);
+
+    $root = kbRestrictionEntry('kb');
+    $root->set('restriction_enabled', true);
+    $root->saveQuietly();
+
+    expect($restrictions->restrictedEntryIds())->toBe([]);
+
+    $restrictions->forget();
+
+    expect($restrictions->restrictedEntryIds())->toContain('topic', 'deep');
+});
+
+it('reads the lists and the message as strings, dropping what is empty', function (): void {
+    kbRestrictionTree([
+        'kb' => kbEnabled(),
+        'own' => ['restriction_query' => true, 'restriction_category' => ['users'], 'restriction_users' => [7, '', false, null, ['nested'], 'editor']],
+    ]);
+
+    $restriction = app(KnowledgeBaseEntryRestrictions::class)->restrictionFor(kbRestrictionEntry('own'));
+
+    expect($restriction?->users)->toBe(['7', 'editor'])
+        ->and($restriction?->message)->toBe('');
+});
+
+it('clears the static cache after a tree save only while a knowledge base restricts', function (bool $enabled): void {
+    kbRestrictionTree(['kb' => ['restriction_enabled' => $enabled]]);
+    $flushes = kbCountFlushes();
+
+    /** @var StatamicCollection $collection */
+    $collection = Collection::findByHandle('knowledge_bases');
+    /** @var CollectionStructure $structure */
+    $structure = $collection->structure();
+    /** @var CollectionTree $tree */
+    $tree = $structure->in('default');
+    $tree->save();
+
+    expect($flushes() > 0)->toBe($enabled);
+})->with(['one restricts' => [true], 'none restricts' => [false]]);
+
+it('asks again whether one restricts when an article is saved', function (): void {
+    kbRestrictionTree();
+    app(KnowledgeBaseEntryRestrictions::class)->anyRestrictionEnabled();
+
+    $root = kbRestrictionEntry('kb');
+    $root->set('restriction_enabled', true);
+    $root->saveQuietly();
+
+    $flushes = kbCountFlushes();
+    $own = kbRestrictionEntry('own');
+    $own->set('title', 'Changed');
+    $own->save();
+
+    expect($flushes())->toBeGreaterThan(0);
+});
