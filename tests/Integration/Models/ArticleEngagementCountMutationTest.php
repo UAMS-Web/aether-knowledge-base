@@ -11,7 +11,7 @@ covers(ArticleEngagementCount::class);
  *
  * Avoids RefreshDatabase so mutant children stay under Pest's timeout.
  *
- * @command  php artisan test --compact tests/Unit/Models/ArticleEngagementCountMutationTest.php
+ * @command  vendor/bin/pest tests/Integration/Models/ArticleEngagementCountMutationTest.php
  */
 it('casts counter attributes to integers on read', function (): void {
     // AlwaysReturnEmptyArray / RemoveArrayItem on casts(): string attrs must become ints.
