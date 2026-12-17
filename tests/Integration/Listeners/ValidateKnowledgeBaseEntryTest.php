@@ -44,7 +44,7 @@ function validateKbEntryGetParent(ValidateKnowledgeBaseEntry $listener, Entry $e
  * Mutation: 100% on UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry (69 mutants), measured on macOS on 2026-10-08, serial, --covered-only, with every test file that names the class,
  * StructuredEntryParentResolutionTest included.
  *
- * @command  php artisan test --compact tests/Feature/Listeners/ValidateKnowledgeBaseEntryTest.php
+ * @command  vendor/bin/pest tests/Integration/Listeners/ValidateKnowledgeBaseEntryTest.php
  */
 it('returns null for a top-level entry', function (): void {
     $listener = new ValidateKnowledgeBaseEntry(Request::create('/'));
@@ -357,3 +357,127 @@ it('places no rule on another blueprint in the collection', function (): void {
     kbValidate(kbEntry('faq'), null);
     kbValidate(kbEntry('faq'), kbEntry('article'));
 })->throwsNoExceptions();
+
+// ---------------------------------------------------------------------------
+// Resolving the parent of a new entry, and the warnings for an entry the tree cannot place
+// ---------------------------------------------------------------------------
+
+it("prefers the entry's own parent field over every request input for a new entry", function (): void {
+    $request = Request::create('/', 'POST', ['_parent' => 'request-parent', 'parent' => 'request-parent', 'parent_id' => 'request-parent']);
+    $listener = new ValidateKnowledgeBaseEntry($request);
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
+    $mockEntry->shouldReceive('get')->with('parent')->andReturn('entry-parent');
+
+    EntryFacade::shouldReceive('find')->with('new-entry-id')->andReturn(null);
+
+    $entryParent = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with('entry-parent')->andReturn($entryParent);
+
+    expect(validateKbEntryGetParent($listener, $mockEntry))->toBe($entryParent);
+});
+
+it('resolves the parent of a new entry from the request input after the Control Panel field', function (string $input): void {
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/', 'POST', [$input => 'request-parent']));
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
+    $mockEntry->shouldReceive('get')->with('parent')->andReturn(null);
+
+    EntryFacade::shouldReceive('find')->with('new-entry-id')->andReturn(null);
+
+    $requestParent = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with('request-parent')->andReturn($requestParent);
+
+    expect(validateKbEntryGetParent($listener, $mockEntry))->toBe($requestParent);
+})->with(['parent', 'parent_id']);
+
+it('reads the Control Panel field before the plain parent input', function (): void {
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/', 'POST', ['_parent' => 'cp-parent', 'parent' => 'plain-parent', 'parent_id' => 'id-parent']));
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
+    $mockEntry->shouldReceive('get')->with('parent')->andReturn(null);
+
+    EntryFacade::shouldReceive('find')->with('new-entry-id')->andReturn(null);
+
+    $cpParent = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with('cp-parent')->andReturn($cpParent);
+
+    expect(validateKbEntryGetParent($listener, $mockEntry))->toBe($cpParent);
+});
+
+it("returns null and warns, naming the site, when the structure has no tree for the entry's site", function (): void {
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/'));
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('existing-entry-id');
+    $mockEntry->shouldReceive('locale')->andReturn('health');
+
+    EntryFacade::shouldReceive('find')->with('existing-entry-id')->andReturn($mockEntry);
+
+    $mockStructure = Mockery::mock(Structure::class);
+    StructureFacade::shouldReceive('findByHandle')->with('collection::knowledge_bases')->andReturn($mockStructure);
+    $mockStructure->shouldReceive('in')->with('health')->andReturn(null);
+
+    Log::shouldReceive('warning')
+        ->once()
+        ->with('ValidateKnowledgeBaseEntry::getParent: No tree found for site', ['site' => 'health']);
+
+    expect(validateKbEntryGetParent($listener, $mockEntry))->toBeNull();
+});
+
+it('returns null and warns, naming the entry, when the tree does not hold the entry', function (): void {
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/'));
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('existing-entry-id');
+    $mockEntry->shouldReceive('locale')->andReturn('default');
+
+    EntryFacade::shouldReceive('find')->with('existing-entry-id')->andReturn($mockEntry);
+
+    $mockStructure = Mockery::mock(Structure::class);
+    StructureFacade::shouldReceive('findByHandle')->with('collection::knowledge_bases')->andReturn($mockStructure);
+
+    $mockTree = Mockery::mock(Tree::class);
+    $mockStructure->shouldReceive('in')->with('default')->andReturn($mockTree);
+    $mockTree->shouldReceive('find')->with('existing-entry-id')->andReturn(null);
+
+    Log::shouldReceive('warning')
+        ->once()
+        ->with('ValidateKnowledgeBaseEntry::getParent: Entry not found in tree', ['entry_id' => 'existing-entry-id']);
+
+    expect(validateKbEntryGetParent($listener, $mockEntry))->toBeNull();
+});
+
+it('returns null and warns, naming the parent, when the parent page has no entry', function (): void {
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/'));
+
+    $mockEntry = Mockery::mock(Entry::class);
+    $mockEntry->shouldReceive('id')->andReturn('existing-entry-id');
+    $mockEntry->shouldReceive('locale')->andReturn('default');
+
+    EntryFacade::shouldReceive('find')->with('existing-entry-id')->andReturn($mockEntry);
+    EntryFacade::shouldReceive('find')->with('missing-parent-id')->andReturn(null);
+
+    $mockStructure = Mockery::mock(Structure::class);
+    StructureFacade::shouldReceive('findByHandle')->with('collection::knowledge_bases')->andReturn($mockStructure);
+
+    $mockTree = Mockery::mock(Tree::class);
+    $mockStructure->shouldReceive('in')->with('default')->andReturn($mockTree);
+
+    $mockPage = Mockery::mock(Page::class);
+    $mockTree->shouldReceive('find')->with('existing-entry-id')->andReturn($mockPage);
+
+    $mockParentPage = Mockery::mock(Page::class);
+    $mockParentPage->shouldReceive('isRoot')->andReturn(false);
+    $mockParentPage->shouldReceive('id')->andReturn('missing-parent-id');
+    $mockPage->shouldReceive('parent')->andReturn($mockParentPage);
+
+    Log::shouldReceive('warning')
+        ->once()
+        ->with('ValidateKnowledgeBaseEntry::getParent: Parent entry not found', ['parent_id' => 'missing-parent-id']);
+
+    expect(validateKbEntryGetParent($listener, $mockEntry))->toBeNull();
+});
