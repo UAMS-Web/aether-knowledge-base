@@ -18,7 +18,7 @@ uses(MockeryPHPUnitIntegration::class);
  *
  * Mutation: 100% on UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountRedirector (51 mutants, --covered-only).
  *
- * @command  php artisan test --compact tests/Feature/Services/KnowledgeBase/KnowledgeBaseMountRedirectorTest.php
+ * @command  vendor/bin/pest tests/Integration/Services/KnowledgeBase/KnowledgeBaseMountRedirectorTest.php
  */
 
 /**
@@ -53,12 +53,15 @@ function knowledgeBaseMountRedirectorFakeRoot(string $slug, string $mountId): En
  * Stub Entry::query() to return the given mounted root entries.
  *
  * @param  array<int, Entry>  $roots  The mounted root entries to return
+ * @param  string  $site  The site handle the query must be scoped to
  */
-function knowledgeBaseMountRedirectorFakeMountedRoots(array $roots): void
+function knowledgeBaseMountRedirectorFakeMountedRoots(array $roots, string $site = 'default'): void
 {
-    // A query builder double that ignores where() and returns the roots.
+    // A query builder double that must be restricted to the collection, the root blueprint and the site.
     $builder = Mockery::mock();
-    $builder->shouldReceive('where')->andReturnSelf();
+    $builder->shouldReceive('where')->with('collection', 'knowledge_bases')->once()->andReturnSelf();
+    $builder->shouldReceive('where')->with('blueprint', 'knowledge_base')->once()->andReturnSelf();
+    $builder->shouldReceive('where')->with('site', $site)->once()->andReturnSelf();
     $builder->shouldReceive('get')->andReturn(collect($roots));
 
     // Entry::query() yields the builder double.
@@ -133,4 +136,76 @@ it('ignores unsafe request methods', function (): void {
     $target = (new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/kb', 'POST'));
 
     expect($target)->toBeNull();
+});
+
+it('consults no site or entry lookup for an unsafe request method', function (): void {
+    Site::shouldReceive('current')->never();
+    EntryFacade::shouldReceive('query')->never();
+
+    expect((new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/kb', 'POST')))->toBeNull();
+});
+
+it('consults no site or entry lookup for the site root', function (): void {
+    Site::shouldReceive('current')->never();
+    EntryFacade::shouldReceive('query')->never();
+
+    expect((new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/', 'GET')))->toBeNull();
+});
+
+it('trims a trailing slash left by a decoded path before matching', function (): void {
+    knowledgeBaseMountRedirectorFakeCurrentSite('default');
+    knowledgeBaseMountRedirectorFakeMountedRoots([knowledgeBaseMountRedirectorFakeRoot('kb', 'p1')]);
+
+    $mountPage = Mockery::mock(Entry::class);
+    $mountPage->shouldReceive('uri')->andReturn('/about');
+    EntryFacade::shouldReceive('find')->with('p1')->andReturn($mountPage);
+
+    // `%2F` decodes to a trailing slash that must not reach the lookups.
+    Data::shouldReceive('findByUri')->with('/kb', 'default')->andReturn(null);
+    Data::shouldReceive('findByUri')->with('/about/kb', 'default')->andReturn(Mockery::mock(Entry::class));
+
+    expect((new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/kb%2F', 'GET')))->toBe('/about/kb');
+});
+
+it('does not claim a url that merely begins with the root slug', function (): void {
+    knowledgeBaseMountRedirectorFakeCurrentSite('default');
+    knowledgeBaseMountRedirectorFakeMountedRoots([knowledgeBaseMountRedirectorFakeRoot('kb', 'p1')]);
+
+    // No mount page or content lookup may happen for `/kb-archive`.
+    EntryFacade::shouldReceive('find')->never();
+    Data::shouldReceive('findByUri')->never();
+
+    expect((new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/kb-archive', 'GET')))->toBeNull();
+});
+
+it('returns null when the mount parent entry cannot be found', function (): void {
+    knowledgeBaseMountRedirectorFakeCurrentSite('default');
+    knowledgeBaseMountRedirectorFakeMountedRoots([knowledgeBaseMountRedirectorFakeRoot('kb', 'gone')]);
+
+    EntryFacade::shouldReceive('find')->with('gone')->andReturn(null);
+    Data::shouldReceive('findByUri')->never();
+
+    expect((new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/kb', 'GET')))->toBeNull();
+});
+
+it('returns null without looking the mount parent up when the mount reference is empty', function (): void {
+    knowledgeBaseMountRedirectorFakeCurrentSite('default');
+
+    // A one-item list holding no id passes the root filter but names no mount parent.
+    $root = Mockery::mock(Entry::class);
+    $root->shouldReceive('slug')->andReturn('kb');
+    $root->shouldReceive('get')->with('mount_parent')->andReturn([null]);
+    knowledgeBaseMountRedirectorFakeMountedRoots([$root]);
+
+    EntryFacade::shouldReceive('find')->never();
+    Data::shouldReceive('findByUri')->never();
+
+    expect((new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/kb', 'GET')))->toBeNull();
+});
+
+it('scopes the root query to the current site', function (): void {
+    knowledgeBaseMountRedirectorFakeCurrentSite('health');
+    knowledgeBaseMountRedirectorFakeMountedRoots([], 'health');
+
+    expect((new KnowledgeBaseMountRedirector)->target(Request::create('http://localhost/kb', 'GET')))->toBeNull();
 });
