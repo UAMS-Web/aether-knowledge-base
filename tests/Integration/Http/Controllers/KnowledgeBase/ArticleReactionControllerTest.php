@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryInstance;
@@ -86,7 +87,7 @@ function makeReactEntry(string $blueprint = 'article', string $collection = 'kno
     $entry = Entry::make();
     $entry->collection($collection);
     $entry->blueprint($blueprint);
-    $entry->slug('slug-'.bin2hex(random_bytes(4)));
+    $entry->slug('slug-'.Str::lower(Str::random(8)));
     $entry->published(true);
     $entry->data(['title' => 'Article']);
     $entry->saveQuietly();
@@ -106,7 +107,7 @@ function ratingArticle(bool $enabled = true): EntryInstance
     $root = Entry::make();
     $root->collection('knowledge_bases');
     $root->blueprint('knowledge_base');
-    $root->slug('kb-'.bin2hex(random_bytes(4)));
+    $root->slug('kb-'.Str::lower(Str::random(8)));
     $root->published(true);
     $root->data(['title' => 'KB', 'article_rating_query' => $enabled]);
     $root->saveQuietly();
@@ -115,7 +116,7 @@ function ratingArticle(bool $enabled = true): EntryInstance
     $topic = Entry::make();
     $topic->collection('knowledge_bases');
     $topic->blueprint('topic');
-    $topic->slug('topic-'.bin2hex(random_bytes(4)));
+    $topic->slug('topic-'.Str::lower(Str::random(8)));
     $topic->published(true);
     $topic->data(['title' => 'Topic']);
     $topic->saveQuietly();
