@@ -360,3 +360,19 @@ describe('makeLocalization', function (): void {
             ->and($callbacks->getValue(kbSaveEntry('kb-glossary', 'glossary', 'glossary')->makeLocalization('health', true)))->toBe([]);
     });
 });
+
+describe('the entry a localization is built as', function (): void {
+    it('asks the container for the copy of this collection, naming the collection', function (): void {
+        kbSeed([kbSaveEntry('kb-root', 'knowledge_base', 'kb')], [['entry' => 'kb-root']]);
+        $asked = [];
+        app()->bind(function (mixed $app, array $parameters) use (&$asked): EntryContract {
+            $asked[] = $parameters;
+
+            return new KnowledgeBaseEntry;
+        });
+
+        kbFind('kb-root')->makeLocalization('health');
+
+        expect($asked)->toBe([['collectionHandle' => 'knowledge_bases']]);
+    });
+});

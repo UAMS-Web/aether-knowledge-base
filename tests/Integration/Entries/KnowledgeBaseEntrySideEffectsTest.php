@@ -405,3 +405,18 @@ describe('the mount prefix in route data', function (): void {
         'a topic with a mount' => ['topic', ['page-host']],
     ]);
 });
+
+describe('what a save leaves behind', function (): void {
+    it('leaves the saved entry with no unsaved change', function (): void {
+        $entry = kbSaveEntry('kb-root', 'knowledge_base', 'kb');
+        $entry->save();
+
+        $entry->slug('renamed');
+
+        expect($entry->isDirty('slug'))->toBeTrue();
+
+        $entry->save();
+
+        expect($entry->isDirty('slug'))->toBeFalse();
+    });
+});
