@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\LegacyMockInterface;
 use Spatie\Blink\Blink as SpatieBlink;
+use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Events\EntryCreated;
@@ -17,9 +19,10 @@ use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
+use Statamic\Facades\Structure as StructureFacade;
 use Statamic\Facades\Term;
-use Statamic\Fields\Blueprint as StatamicBlueprint;
 use Statamic\Stache\Indexes\Index;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Stache\Query\TermQueryBuilder;
@@ -29,7 +32,7 @@ use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Taxonomy;
-use Tests\Support\StacheIsolatedTestCase;
+use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
@@ -46,14 +49,48 @@ use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefre
  * put. The localization cascade's own placement is covered by
  * `KnowledgeBaseEntryLocalizationTest.php`; this file covers the rest of the class.
  *
- * @command  php artisan test --compact tests/Feature/Entries/KnowledgeBaseEntrySaveTest.php
+ * @command  vendor/bin/pest tests/Integration/Entries/KnowledgeBaseEntrySaveTest.php
  */
-uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
+uses(PreventsSavingStacheItemsToDisk::class, MockeryPHPUnitIntegration::class);
+covers(KnowledgeBaseEntry::class);
 
 beforeEach(function (): void {
     new ReflectionProperty(KnowledgeBaseEntry::class, 'localizedEntries')->setValue(null, []);
+
+    // The host's two sites, which the collection spans, with multi-site on as the host has it
+    config(['statamic.system.multisite' => true]);
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+
+    // Build entries as the host does, as this add-on's class, which a Stache read and a localization both go through
+    app()->bind(EntryContract::class, fn (): StatamicEntry => new KnowledgeBaseEntry);
+
+    kbBlueprintDirectory(fresh: true);
     kbSaveFixture();
 });
+
+afterEach(function (): void {
+    File::deleteDirectory(kbBlueprintDirectory());
+});
+
+/**
+ * The directory holding this test's blueprints, so parallel workers never share one.
+ *
+ * @param  bool  $fresh  Whether to start a new directory for the test about to run
+ */
+function kbBlueprintDirectory(bool $fresh = false): string
+{
+    static $directory = null;
+
+    if ($fresh || $directory === null) {
+        $directory = sys_get_temp_dir().'/kb-entry-blueprints-'.uniqid('', true);
+        File::ensureDirectoryExists($directory);
+    }
+
+    return $directory;
+}
 
 /**
  * Build the structured `knowledge_bases` collection and its blueprints.
@@ -75,16 +112,27 @@ function kbSaveFixture(array $overrides = []): Collection
     $collection->save();
 
     foreach (['knowledge_base', 'topic', 'article', 'glossary'] as $handle) {
-        $blueprint = mustBe(StatamicBlueprint::class, Blueprint::make($handle), "the {$handle} blueprint");
-        $blueprint->setNamespace('collections.knowledge_bases');
-        $blueprint->setContents([
-            'tabs' => ['main' => ['sections' => [['fields' => [
-                ['handle' => 'title', 'field' => ['type' => 'text']],
-                ['handle' => KnowledgeBaseEntry::MOUNT_FIELD, 'field' => ['type' => 'entries', 'max_items' => 1]],
-            ]]]]],
-        ]);
-        $blueprint->save();
+        File::put(kbBlueprintDirectory()."/{$handle}.yaml", implode("\n", [
+            "title: {$handle}",
+            'tabs:',
+            '  main:',
+            '    sections:',
+            '      -',
+            '        fields:',
+            '          -',
+            '            handle: title',
+            '            field:',
+            '              type: text',
+            '          -',
+            '            handle: '.KnowledgeBaseEntry::MOUNT_FIELD,
+            '            field:',
+            '              type: entries',
+            '              max_items: 1',
+            '',
+        ]));
     }
+
+    Blueprint::addNamespace('collections.knowledge_bases', kbBlueprintDirectory());
 
     return $collection;
 }
@@ -98,6 +146,18 @@ function kbNewRequest(): void
 
     foreach (['entry-uris', 'structure-uris', 'structure-entries', 'collection-mounts'] as $store) {
         kbBlinkStore($store)->flush();
+    }
+
+    // The Stache keeps its tree objects between calls, and each memoizes the pages and URIs it built, which a
+    // request in production would not carry over
+    $structure = StructureFacade::findByHandle('collection::knowledge_bases');
+    if ($structure instanceof CollectionStructure) {
+        foreach (['default', 'health'] as $site) {
+            $tree = $structure->in($site);
+            if ($tree instanceof Tree) {
+                $tree->flushCache();
+            }
+        }
     }
 }
 
@@ -180,7 +240,9 @@ function kbSaveEntry(string $id, string $blueprint, string $slug, string $site =
  */
 function kbFind(string $id): KnowledgeBaseEntry
 {
-    return mustBe(KnowledgeBaseEntry::class, EntryFacade::find($id), "entry {$id}");
+    // A copy, as a request reads one: the Stache re-syncs the original of the instance it caches whenever the entry is
+    // found again, which would leave a change the test made on that instance looking clean to the save
+    return clone mustBe(KnowledgeBaseEntry::class, EntryFacade::find($id), "entry {$id}");
 }
 
 /**
@@ -251,6 +313,9 @@ function kbSeed(array $entries, array $tree): void
         $entry->saveQuietly();
         kbNewRequest();
     }
+
+    // Then again, so the tree object the Stache holds drops the pages it memoized while an entry was missing
+    kbStoreTree($tree);
 }
 
 /**
@@ -844,6 +909,8 @@ describe('URIs on save', function (): void {
             [['entry' => 'kb-root', 'children' => [['entry' => 'kb-topic']]]],
         );
         expect(kbUriIndex('knowledge_bases')->get('kb-topic'))->toBe('/kb/topic');
+        // The rename is a later request, which does not see the URI the first read memoized
+        kbNewRequest();
 
         $root = kbFind('kb-root');
         $root->slug('renamed');
@@ -862,6 +929,8 @@ describe('URIs on save', function (): void {
         kbPlainEntry('mounted-one', 'kb_mounted', 'one')->saveQuietly();
         kbNewRequest();
         expect(kbUriIndex('kb_mounted')->get('mounted-one'))->toBe('/kb/one');
+        // The rename is a later request, which does not see the URI the first read memoized
+        kbNewRequest();
 
         $root = kbFind('kb-root');
         $root->slug('moved');

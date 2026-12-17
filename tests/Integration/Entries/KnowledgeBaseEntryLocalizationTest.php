@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
+use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
@@ -12,7 +14,7 @@ use Statamic\Facades\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
-use Tests\Support\StacheIsolatedTestCase;
+use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 /**
@@ -27,15 +29,21 @@ use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
  * then `save()`. `Blink::flush()` between steps stands in for a new request, since
  * the tree reads the defect turned on are memoized per request.
  *
- * @command  php artisan test --compact tests/Feature/Entries/KnowledgeBaseEntryLocalizationTest.php
+ * @command  vendor/bin/pest tests/Integration/Entries/KnowledgeBaseEntryLocalizationTest.php
  */
-uses(StacheIsolatedTestCase::class);
+uses(PreventsSavingStacheItemsToDisk::class);
+covers(KnowledgeBaseEntry::class);
 
 beforeEach(function (): void {
+    new ReflectionProperty(KnowledgeBaseEntry::class, 'localizedEntries')->setValue(null, []);
+
+    // The host's two sites, with multi-site on as the host has it, and its entry class for `knowledge_bases`
+    config(['statamic.system.multisite' => true]);
     Site::setSites([
         'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],
         'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
     ]);
+    app()->bind(EntryContract::class, fn (): Entry => new KnowledgeBaseEntry);
 
     $collection = CollectionFacade::make('knowledge_bases');
     $collection->title('Knowledge Bases');
@@ -44,36 +52,88 @@ beforeEach(function (): void {
     $collection->structureContents(['root' => false]);
     $collection->save();
 
+    // Blueprints live in a directory of this test's own, so parallel workers never share one
+    $directory = kbLocalizationBlueprintDirectory(fresh: true);
     foreach (['knowledge_base', 'topic', 'article', 'note'] as $handle) {
-        /** @var Statamic\Fields\Blueprint $blueprint */
-        $blueprint = Blueprint::make($handle);
-        /** @var Statamic\Fields\Blueprint $blueprint */
-        $blueprint = $blueprint->setNamespace('collections.knowledge_bases');
-        /** @var Statamic\Fields\Blueprint $blueprint */
-        $blueprint = $blueprint->setContents([
-            'tabs' => ['main' => ['sections' => [['fields' => [
-                ['handle' => 'title', 'field' => ['type' => 'text']],
-            ]]]]],
-        ]);
-        $blueprint->save();
+        File::put("{$directory}/{$handle}.yaml", implode("\n", [
+            "title: {$handle}",
+            'tabs:',
+            '  main:',
+            '    sections:',
+            '      -',
+            '        fields:',
+            '          -',
+            '            handle: title',
+            '            field:',
+            '              type: text',
+            '',
+        ]));
     }
+    Blueprint::addNamespace('collections.knowledge_bases', $directory);
 
-    foreach (['kb-root' => 'knowledge_base', 'kb-topic' => 'topic', 'kb-article' => 'article'] as $id => $blueprint) {
-        kbLocalizationFixtureEntry($id, $blueprint);
-    }
-
-    $tree = kbLocalizationTree('default');
-    $tree->tree([
+    // The tree goes first, so each entry saved after it finds its place already stored, then again once the entries exist
+    $stored = [
         ['entry' => 'kb-root', 'children' => [
             ['entry' => 'kb-topic', 'children' => [
                 ['entry' => 'kb-article'],
             ]],
         ]],
-    ]);
-    $tree->save();
+    ];
+    $storeTree = function () use ($stored): void {
+        $tree = kbLocalizationTree('default');
+        $tree->tree($stored);
+        $tree->save();
+        kbLocalizationNewRequest();
+    };
 
-    Blink::flush();
+    $storeTree();
+
+    foreach (['kb-root' => 'knowledge_base', 'kb-topic' => 'topic', 'kb-article' => 'article'] as $id => $blueprint) {
+        kbLocalizationFixtureEntry($id, $blueprint);
+        kbLocalizationNewRequest();
+    }
+
+    $storeTree();
 });
+
+afterEach(function (): void {
+    File::deleteDirectory(kbLocalizationBlueprintDirectory());
+});
+
+/**
+ * End a request: the Blink caches, and the pages each stored tree memoized.
+ */
+function kbLocalizationNewRequest(): void
+{
+    Blink::flush();
+
+    $structure = CollectionFacade::findByHandle('knowledge_bases')?->structure();
+    if ($structure instanceof CollectionStructure) {
+        foreach (['default', 'health'] as $site) {
+            $tree = $structure->in($site);
+            if ($tree instanceof Tree) {
+                $tree->flushCache();
+            }
+        }
+    }
+}
+
+/**
+ * The directory holding this test's blueprints.
+ *
+ * @param  bool  $fresh  Whether to start a new directory for the test about to run
+ */
+function kbLocalizationBlueprintDirectory(bool $fresh = false): string
+{
+    static $directory = null;
+
+    if ($fresh || $directory === null) {
+        $directory = sys_get_temp_dir().'/kb-localization-blueprints-'.uniqid('', true);
+        File::ensureDirectoryExists($directory);
+    }
+
+    return $directory;
+}
 
 /**
  * Save a `default`-site entry of the isolated collection, without events.
@@ -111,6 +171,9 @@ function kbLocalizationTree(string $site): Tree
         throw new RuntimeException("The knowledge_bases fixture has no {$site} tree.");
     }
 
+    // The Stache keeps its tree objects between calls, each memoizing the pages it built, which a request would not carry over
+    $tree->flushCache();
+
     return $tree;
 }
 
@@ -121,7 +184,7 @@ function kbLocalizationTree(string $site): Tree
  */
 function kbStoredTree(string $site): array
 {
-    Blink::flush();
+    kbLocalizationNewRequest();
 
     $fileData = kbLocalizationTree($site)->fileData();
 
@@ -135,7 +198,7 @@ function kbStoredTree(string $site): array
  */
 function kbLocalizationIds(string $originId, string $site): array
 {
-    Blink::flush();
+    kbLocalizationNewRequest();
 
     $query = EntryFacade::query();
 
@@ -169,7 +232,7 @@ function kbLocalizationIds(string $originId, string $site): array
  */
 function kbFixtureEntry(string $id): KnowledgeBaseEntry
 {
-    Blink::flush();
+    kbLocalizationNewRequest();
 
     $entry = EntryFacade::find($id);
 
@@ -221,7 +284,7 @@ it('places each localization under the localization of its parent in the stored 
 it('creates no duplicate localization or tree node when the localized root is saved again', function (): void {
     $root = localizeKbRootToHealth();
 
-    Blink::flush();
+    kbLocalizationNewRequest();
     $reloaded = EntryFacade::find($root->id());
     expect($reloaded)->toBeInstanceOf(KnowledgeBaseEntry::class);
     /** @var KnowledgeBaseEntry $reloaded */
