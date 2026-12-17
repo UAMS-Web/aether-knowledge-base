@@ -174,12 +174,22 @@ it('does not refresh again from inside its own refresh', function (): void {
 
     $refresher = new KnowledgeBaseMountUriRefresher;
 
-    // Rebuilding the index can fire listeners that call back into the refresher.
-    kbCollection()->shouldReceive('updateEntryUris')->once()->andReturnUsing(function () use ($refresher): void {
+    // Rebuilding the index can fire listeners that call back into the refresher. Without the guard each
+    // nested refresh would rebuild the index again without end, so a second rebuild fails the test at once.
+    $rebuilds = 0;
+    kbCollection()->shouldReceive('updateEntryUris')->andReturnUsing(function () use ($refresher, &$rebuilds): void {
+        $rebuilds++;
+
+        if ($rebuilds > 1) {
+            throw new LogicException('The refresher refreshed again from inside its own refresh.');
+        }
+
         $refresher->refreshAll();
     });
 
     $refresher->refreshAll();
+
+    expect($rebuilds)->toBe(1);
 });
 
 it('clears its guard after a failed refresh, so the next one runs', function (): void {
