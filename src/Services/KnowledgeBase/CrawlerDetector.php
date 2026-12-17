@@ -30,6 +30,8 @@ class CrawlerDetector
         'slurp',
         'mediapartners',
         'facebookexternalhit',
+        // Contains `bot`, which already marks every agent this signature would, so removing it changes no result
+        // @pest-mutate-ignore: RemoveArrayItem
         'facebot',
         'embedly',
         'quora link preview',
@@ -48,6 +50,8 @@ class CrawlerDetector
         'guzzlehttp',
         'lighthouse',
         'pingdom',
+        // Contains `bot`, which already marks every agent this signature would, so removing it changes no result
+        // @pest-mutate-ignore: RemoveArrayItem
         'uptimerobot',
         'monitoring',
     ];

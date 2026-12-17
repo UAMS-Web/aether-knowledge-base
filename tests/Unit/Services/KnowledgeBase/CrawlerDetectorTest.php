@@ -40,6 +40,45 @@ it('flags known crawler / automated-client signatures', function (string $userAg
     'uptime' => ['UptimeRobot/2.0'],
 ]);
 
+/*
+ * One agent per signature, each carrying that signature and no other, so removing a
+ * signature from the list is the only change that lets the agent through. `facebot` and
+ * `uptimerobot` are absent: both contain `bot`, so neither signature is observable
+ * (the two are annotated in the source).
+ */
+it('flags an agent that carries only one signature', function (string $userAgent): void {
+    /** @var CrawlerDetector $detector */
+    $detector = $this->detector;
+    expect($detector->isBot($userAgent))->toBeTrue();
+})->with([
+    'crawl' => ['Mozilla/5.0 (compatible; ExampleCrawler/1.0)'],
+    'spider' => ['Mozilla/5.0 (compatible; ExampleSpider/1.0)'],
+    'slurp' => ['Mozilla/5.0 (compatible; Yahoo! Slurp; http://help.yahoo.com/help/us/ysearch/slurp)'],
+    'mediapartners' => ['Mediapartners-Google'],
+    'embedly' => ['Mozilla/5.0 (compatible; Embedly/0.2; +http://support.embed.ly/)'],
+    'quora link preview' => ['Quora Link Preview/1.0'],
+    'pinterest' => ['Pinterest/0.2 (+http://www.pinterest.com/)'],
+    'google snippet' => ['Mozilla/5.0 (+https://developers.google.com/+/web/snippet/)'],
+    'feedfetcher' => ['FeedFetcher-Google; (+http://www.google.com/feedfetcher.html)'],
+    'phantomjs' => ['Mozilla/5.0 PhantomJS/2.1.1 Safari/538.1'],
+    'wget' => ['Wget/1.21.4'],
+    'go-http-client' => ['Go-http-client/1.1'],
+    'apache-httpclient' => ['Apache-HttpClient/4.5.14 (Java/17)'],
+    'okhttp' => ['okhttp/4.12.0'],
+    'axios' => ['axios/1.6.2'],
+    'guzzlehttp' => ['GuzzleHttp/7.8.1 PHP/8.4'],
+    'lighthouse' => ['Mozilla/5.0 Chrome-Lighthouse'],
+    'pingdom' => ['Pingdom 1.0'],
+    'monitoring' => ['Example monitoring agent 1.0'],
+]);
+
+it('matches a signature whatever the case of the agent', function (): void {
+    /** @var CrawlerDetector $detector */
+    $detector = $this->detector;
+
+    expect($detector->isBot('WGET/1.21.4'))->toBeTrue();
+});
+
 it('does not flag a real browser User-Agent', function (string $userAgent): void {
     /** @var CrawlerDetector $detector */
     $detector = $this->detector;
