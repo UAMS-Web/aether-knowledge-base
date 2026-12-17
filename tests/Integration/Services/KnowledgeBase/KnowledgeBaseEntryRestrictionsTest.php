@@ -162,6 +162,7 @@ function kbVisitor(?array $roles): void
     }
 
     UserFacade::shouldReceive('current')->andReturn($user);
+    UserFacade::shouldReceive('fromUser')->andReturnUsing(fn ($candidate) => $candidate);
 }
 
 /**
