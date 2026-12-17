@@ -1,6 +1,9 @@
 <?php
 
 declare(strict_types=1);
+use Illuminate\Support\Facades\File;
+use Statamic\Facades\Stache;
+use Statamic\Stache\Stores\Store;
 
 if (! function_exists('mustBeArray')) {
     /**
@@ -113,5 +116,46 @@ if (! function_exists('mustBeStringKeyed')) {
 
         /** @var array<string, mixed> $value */
         return $value;
+    }
+}
+
+if (! function_exists('isolateStacheDirectories')) {
+    /**
+     * Point every Stache store at a directory of this test's own, so nothing it saves
+     * reaches a file another parallel worker reads.
+     *
+     * Statamic's `PreventsSavingStacheItemsToDisk` redirects the stores to one shared
+     * directory and empties it after each test, so a worker finishing a test removes
+     * the files of one still running in another.
+     *
+     * @return string The directory the stores now write under, for {@see removeIsolatedStache()}.
+     */
+    function isolateStacheDirectories(): string
+    {
+        $root = str_replace('\\', '/', sys_get_temp_dir()).'/kb-stache-'.uniqid('', true);
+        File::ensureDirectoryExists($root);
+
+        $base = str_replace('\\', '/', base_path()).'/';
+
+        Stache::stores()->each(function (Store $store) use ($root, $base): void {
+            $directory = str_replace('\\', '/', $store->directory());
+            $relative = str_starts_with($directory, $base) ? substr($directory, strlen($base)) : ltrim(basename(dirname($directory)).'/'.basename($directory), '/');
+
+            $store->directory($root.'/'.$relative);
+        });
+
+        return $root;
+    }
+}
+
+if (! function_exists('removeIsolatedStache')) {
+    /**
+     * Delete a directory {@see isolateStacheDirectories()} returned.
+     *
+     * @param  string  $root  The directory to delete.
+     */
+    function removeIsolatedStache(string $root): void
+    {
+        File::deleteDirectory($root);
     }
 }

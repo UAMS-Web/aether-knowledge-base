@@ -32,7 +32,6 @@ use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Taxonomy;
-use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
@@ -51,11 +50,14 @@ use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefre
  *
  * @command  vendor/bin/pest tests/Integration/Entries/KnowledgeBaseEntrySaveTest.php
  */
-uses(PreventsSavingStacheItemsToDisk::class, MockeryPHPUnitIntegration::class);
+uses(MockeryPHPUnitIntegration::class);
 covers(KnowledgeBaseEntry::class);
 
 beforeEach(function (): void {
     new ReflectionProperty(KnowledgeBaseEntry::class, 'localizedEntries')->setValue(null, []);
+
+    // Nothing this test saves reaches a file another parallel worker reads
+    kbStacheRoot(isolateStacheDirectories());
 
     // The host's two sites, which the collection spans, with multi-site on as the host has it
     config(['statamic.system.multisite' => true]);
@@ -73,7 +75,20 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     File::deleteDirectory(kbBlueprintDirectory());
+    removeIsolatedStache(kbStacheRoot());
 });
+
+/**
+ * The directory this test's Stache stores write under.
+ *
+ * @param  ?string  $set  The directory to remember, when the test is starting
+ */
+function kbStacheRoot(?string $set = null): string
+{
+    static $root = '';
+
+    return $root = $set ?? $root;
+}
 
 /**
  * The directory holding this test's blueprints, so parallel workers never share one.

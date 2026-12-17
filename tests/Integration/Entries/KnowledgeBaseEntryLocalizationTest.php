@@ -14,7 +14,6 @@ use Statamic\Facades\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
-use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 /**
@@ -31,11 +30,13 @@ use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
  *
  * @command  vendor/bin/pest tests/Integration/Entries/KnowledgeBaseEntryLocalizationTest.php
  */
-uses(PreventsSavingStacheItemsToDisk::class);
 covers(KnowledgeBaseEntry::class);
 
 beforeEach(function (): void {
     new ReflectionProperty(KnowledgeBaseEntry::class, 'localizedEntries')->setValue(null, []);
+
+    // Nothing this test saves reaches a file another parallel worker reads
+    kbLocalizationStacheRoot(isolateStacheDirectories());
 
     // The host's two sites, with multi-site on as the host has it, and its entry class for `knowledge_bases`
     config(['statamic.system.multisite' => true]);
@@ -98,7 +99,20 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     File::deleteDirectory(kbLocalizationBlueprintDirectory());
+    removeIsolatedStache(kbLocalizationStacheRoot());
 });
+
+/**
+ * The directory this test's Stache stores write under.
+ *
+ * @param  ?string  $set  The directory to remember, when the test is starting
+ */
+function kbLocalizationStacheRoot(?string $set = null): string
+{
+    static $root = '';
+
+    return $root = $set ?? $root;
+}
 
 /**
  * End a request: the Blink caches, and the pages each stored tree memoized.
