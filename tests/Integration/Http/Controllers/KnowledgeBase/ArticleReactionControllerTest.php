@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryInstance;
@@ -13,11 +15,11 @@ use Statamic\Facades\Entry;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\StacheIsolatedTestCase;
 use UAMSWebAetherKnowledgeBase\Http\Controllers\KnowledgeBase\ArticleReactionController;
 use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
+use UAMSWebAetherKnowledgeBase\Tests\TestCase;
 
-uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 covers(ArticleReactionController::class);
 
@@ -28,19 +30,33 @@ covers(ArticleReactionController::class);
  * exercised through a real structured knowledge base (root → article) rather than a
  * mock, so the ancestor `article_rating_query` resolution is proven end to end.
  *
- * @command php artisan test --compact tests/Feature/Http/KnowledgeBase/ArticleReactionControllerTest.php
+ * @command vendor/bin/pest tests/Integration/Http/Controllers/KnowledgeBase/ArticleReactionControllerTest.php
  */
 const KB_REACT_BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
 beforeEach(function (): void {
-    padMutateChildTimeout();
+    // Nothing this test saves reaches a file another parallel worker reads
+    $this->stacheRoot = isolateStacheDirectories();
+    $this->blueprintDirectory = sys_get_temp_dir().'/kb-reaction-blueprints-'.uniqid('', true);
+    File::ensureDirectoryExists($this->blueprintDirectory);
 
     foreach (['knowledge_base', 'article', 'topic'] as $handle) {
-        $blueprint = Blueprint::make($handle);
-        $blueprint->setNamespace('collections.knowledge_bases');
-        $blueprint->setContents(['fields' => [['handle' => 'title', 'field' => ['type' => 'text']]]]);
-        $blueprint->save();
+        File::put($this->blueprintDirectory."/{$handle}.yaml", implode("\n", [
+            "title: {$handle}",
+            'tabs:',
+            '  main:',
+            '    sections:',
+            '      -',
+            '        fields:',
+            '          -',
+            '            handle: title',
+            '            field:',
+            '              type: text',
+            '',
+        ]));
     }
+
+    Blueprint::addNamespace('collections.knowledge_bases', $this->blueprintDirectory);
 
     $knowledgeBases = CollectionFacade::make('knowledge_bases');
     $knowledgeBases->title('Knowledge Bases');
@@ -56,6 +72,11 @@ beforeEach(function (): void {
     $this->withoutMiddleware(ThrottleRequests::class);
 });
 
+afterEach(function (): void {
+    File::deleteDirectory($this->blueprintDirectory);
+    removeIsolatedStache($this->stacheRoot);
+});
+
 /**
  * Persist a published knowledge_bases entry of the given blueprint (not placed in
  * any structure tree, so it has no rating-enabling ancestor).
@@ -66,7 +87,7 @@ function makeReactEntry(string $blueprint = 'article', string $collection = 'kno
     $entry = Entry::make();
     $entry->collection($collection);
     $entry->blueprint($blueprint);
-    $entry->slug('slug-'.bin2hex(random_bytes(4)));
+    $entry->slug('slug-'.Str::lower(Str::random(8)));
     $entry->published(true);
     $entry->data(['title' => 'Article']);
     $entry->saveQuietly();
@@ -86,7 +107,7 @@ function ratingArticle(bool $enabled = true): EntryInstance
     $root = Entry::make();
     $root->collection('knowledge_bases');
     $root->blueprint('knowledge_base');
-    $root->slug('kb-'.bin2hex(random_bytes(4)));
+    $root->slug('kb-'.Str::lower(Str::random(8)));
     $root->published(true);
     $root->data(['title' => 'KB', 'article_rating_query' => $enabled]);
     $root->saveQuietly();
@@ -95,7 +116,7 @@ function ratingArticle(bool $enabled = true): EntryInstance
     $topic = Entry::make();
     $topic->collection('knowledge_bases');
     $topic->blueprint('topic');
-    $topic->slug('topic-'.bin2hex(random_bytes(4)));
+    $topic->slug('topic-'.Str::lower(Str::random(8)));
     $topic->published(true);
     $topic->data(['title' => 'Topic']);
     $topic->saveQuietly();
@@ -131,7 +152,7 @@ function ratingArticle(bool $enabled = true): EntryInstance
  *
  * @return TestResponse<Response>
  */
-function postReact(StacheIsolatedTestCase $case, string $id, ?string $reaction, string $userAgent = KB_REACT_BROWSER_UA): TestResponse
+function postReact(TestCase $case, string $id, ?string $reaction, string $userAgent = KB_REACT_BROWSER_UA): TestResponse
 {
     return $case->withHeaders(['User-Agent' => $userAgent])
         ->postJson('/!/kb/articles/'.$id.'/react', $reaction === null ? [] : ['reaction' => $reaction]);
