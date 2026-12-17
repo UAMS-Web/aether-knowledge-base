@@ -79,8 +79,10 @@ jobs:
       mutate: true
       mutate-advisory: true
       mutate-paths: src
-      # Both suites run on Testbench without a host application; `tests/Feature` needs the host and stays out
-      changed-tests-paths: tests/Unit tests/Integration
+      # Both suites run on Testbench without a host application; `tests/Feature` needs the host and stays out.
+      # `tests/Support` holds the helpers and fixtures the tests call; named, it is laid over the base with them,
+      # so a changed test that calls a new helper does not abort against base
+      changed-tests-paths: tests/Unit tests/Integration tests/Support
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
