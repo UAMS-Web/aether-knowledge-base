@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService;
 
@@ -14,7 +17,7 @@ uses(RefreshDatabase::class);
  *
  * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService
  *
- * @command php artisan test --compact tests/Feature/Services/KnowledgeBase/ArticleEngagementServiceTest.php
+ * @command php artisan test --compact tests/Integration/Services/KnowledgeBase/ArticleEngagementServiceTest.php
  */
 beforeEach(function (): void {
     $this->service = new ArticleEngagementService;
@@ -124,4 +127,70 @@ it('keeps views and reactions independent on the same row', function (): void {
     $counts = $service->counts('a');
 
     expect($counts)->toBe(['views' => 1, 'likes' => 1, 'dislikes' => 0, 'net' => 1]);
+});
+
+it('reads zeros, without querying, when the engagement table has not been migrated', function (): void {
+    /** @var ArticleEngagementService $service */
+    $service = $this->service;
+
+    Schema::drop('article_engagement_counts');
+
+    expect($service->counts('a'))->toBe(['views' => 0, 'likes' => 0, 'dislikes' => 0, 'net' => 0]);
+});
+
+/**
+ * One timestamp column of an article's row, as the database stores it.
+ */
+function articleEngagementTimestamp(string $entryId, string $column): ?string
+{
+    $value = DB::table('article_engagement_counts')->where('entry_id', $entryId)->value($column);
+
+    return is_string($value) ? $value : null;
+}
+
+it('stamps both timestamps when it creates a row', function (): void {
+    /** @var ArticleEngagementService $service */
+    $service = $this->service;
+
+    $this->travelTo(Carbon::parse('2026-12-01 10:00:00'));
+    $service->incrementViews('a');
+
+    expect(articleEngagementTimestamp('a', 'created_at'))->toBe('2026-12-01 10:00:00')
+        ->and(articleEngagementTimestamp('a', 'updated_at'))->toBe('2026-12-01 10:00:00');
+});
+
+it('stamps the updated time when it creates a row that no counter then changes', function (): void {
+    // A toggle-off of a like the store never recorded creates the row and then
+    // decrements nothing, so only the insert can have stamped it
+    /** @var ArticleEngagementService $service */
+    $service = $this->service;
+
+    $this->travelTo(Carbon::parse('2026-12-01 10:00:00'));
+    $service->applyReaction('a', 'like', 'like');
+
+    expect(articleEngagementTimestamp('a', 'updated_at'))->toBe('2026-12-01 10:00:00');
+});
+
+it('moves the updated time on each kind of counter change and leaves the created time', function (): void {
+    /** @var ArticleEngagementService $service */
+    $service = $this->service;
+
+    $this->travelTo(Carbon::parse('2026-12-01 10:00:00'));
+    $service->incrementViews('a');
+
+    // A view
+    $this->travelTo(Carbon::parse('2026-12-01 11:00:00'));
+    $service->incrementViews('a');
+    expect(articleEngagementTimestamp('a', 'updated_at'))->toBe('2026-12-01 11:00:00');
+
+    // A fresh vote
+    $this->travelTo(Carbon::parse('2026-12-01 12:00:00'));
+    $service->applyReaction('a', null, 'like');
+    expect(articleEngagementTimestamp('a', 'updated_at'))->toBe('2026-12-01 12:00:00');
+
+    // A vote withdrawn
+    $this->travelTo(Carbon::parse('2026-12-01 13:00:00'));
+    $service->applyReaction('a', 'like', 'like');
+    expect(articleEngagementTimestamp('a', 'updated_at'))->toBe('2026-12-01 13:00:00')
+        ->and(articleEngagementTimestamp('a', 'created_at'))->toBe('2026-12-01 10:00:00');
 });

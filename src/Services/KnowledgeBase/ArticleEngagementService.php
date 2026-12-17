@@ -169,8 +169,14 @@ class ArticleEngagementService
         // Create the zeroed row only when absent; a duplicate is ignored
         DB::table(self::TABLE)->insertOrIgnore([
             'entry_id' => $entryId,
+            // The migration gives each counter a column default of 0, so the row reads the same without the explicit zero
+            // @pest-mutate-ignore: RemoveArrayItem
             'views' => 0,
+            // The migration gives each counter a column default of 0, so the row reads the same without the explicit zero
+            // @pest-mutate-ignore: RemoveArrayItem
             'likes' => 0,
+            // The migration gives each counter a column default of 0, so the row reads the same without the explicit zero
+            // @pest-mutate-ignore: RemoveArrayItem
             'dislikes' => 0,
             'created_at' => now(),
             'updated_at' => now(),
