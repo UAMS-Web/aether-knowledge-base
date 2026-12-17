@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryInstance;
@@ -13,11 +14,11 @@ use Statamic\Facades\Entry;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\StacheIsolatedTestCase;
 use UAMSWebAetherKnowledgeBase\Http\Controllers\KnowledgeBase\ArticleReactionController;
 use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
+use UAMSWebAetherKnowledgeBase\Tests\TestCase;
 
-uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 covers(ArticleReactionController::class);
 
@@ -28,19 +29,33 @@ covers(ArticleReactionController::class);
  * exercised through a real structured knowledge base (root → article) rather than a
  * mock, so the ancestor `article_rating_query` resolution is proven end to end.
  *
- * @command php artisan test --compact tests/Feature/Http/KnowledgeBase/ArticleReactionControllerTest.php
+ * @command vendor/bin/pest tests/Integration/Http/Controllers/KnowledgeBase/ArticleReactionControllerTest.php
  */
 const KB_REACT_BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
 beforeEach(function (): void {
-    padMutateChildTimeout();
+    // Nothing this test saves reaches a file another parallel worker reads
+    $this->stacheRoot = isolateStacheDirectories();
+    $this->blueprintDirectory = sys_get_temp_dir().'/kb-reaction-blueprints-'.uniqid('', true);
+    File::ensureDirectoryExists($this->blueprintDirectory);
 
     foreach (['knowledge_base', 'article', 'topic'] as $handle) {
-        $blueprint = Blueprint::make($handle);
-        $blueprint->setNamespace('collections.knowledge_bases');
-        $blueprint->setContents(['fields' => [['handle' => 'title', 'field' => ['type' => 'text']]]]);
-        $blueprint->save();
+        File::put($this->blueprintDirectory."/{$handle}.yaml", implode("\n", [
+            "title: {$handle}",
+            'tabs:',
+            '  main:',
+            '    sections:',
+            '      -',
+            '        fields:',
+            '          -',
+            '            handle: title',
+            '            field:',
+            '              type: text',
+            '',
+        ]));
     }
+
+    Blueprint::addNamespace('collections.knowledge_bases', $this->blueprintDirectory);
 
     $knowledgeBases = CollectionFacade::make('knowledge_bases');
     $knowledgeBases->title('Knowledge Bases');
@@ -54,6 +69,11 @@ beforeEach(function (): void {
     // The rate limiter accumulates in the file cache across tests; the throttle is
     // not under test here.
     $this->withoutMiddleware(ThrottleRequests::class);
+});
+
+afterEach(function (): void {
+    File::deleteDirectory($this->blueprintDirectory);
+    removeIsolatedStache($this->stacheRoot);
 });
 
 /**
@@ -131,7 +151,7 @@ function ratingArticle(bool $enabled = true): EntryInstance
  *
  * @return TestResponse<Response>
  */
-function postReact(StacheIsolatedTestCase $case, string $id, ?string $reaction, string $userAgent = KB_REACT_BROWSER_UA): TestResponse
+function postReact(TestCase $case, string $id, ?string $reaction, string $userAgent = KB_REACT_BROWSER_UA): TestResponse
 {
     return $case->withHeaders(['User-Agent' => $userAgent])
         ->postJson('/!/kb/articles/'.$id.'/react', $reaction === null ? [] : ['reaction' => $reaction]);
