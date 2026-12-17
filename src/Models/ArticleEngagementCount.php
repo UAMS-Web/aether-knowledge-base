@@ -22,9 +22,21 @@ use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService;
  * @property int $dislikes Accumulated dislike count
  */
 #[Fillable([
+    // PCOV attributes no executed line to an attribute argument, so this reads as uncovered; removing it fails
+    // `ArticleEngagementCountMutationTest`, which asserts the mass assignment sets this column
+    // @pest-mutate-ignore: RemoveArrayItem
     'entry_id',
+    // PCOV attributes no executed line to an attribute argument, so this reads as uncovered; removing it fails
+    // `ArticleEngagementCountMutationTest`, which asserts the mass assignment sets this column
+    // @pest-mutate-ignore: RemoveArrayItem
     'views',
+    // PCOV attributes no executed line to an attribute argument, so this reads as uncovered; removing it fails
+    // `ArticleEngagementCountMutationTest`, which asserts the mass assignment sets this column
+    // @pest-mutate-ignore: RemoveArrayItem
     'likes',
+    // PCOV attributes no executed line to an attribute argument, so this reads as uncovered; removing it fails
+    // `ArticleEngagementCountMutationTest`, which asserts the mass assignment sets this column
+    // @pest-mutate-ignore: RemoveArrayItem
     'dislikes',
 ])]
 class ArticleEngagementCount extends Model
