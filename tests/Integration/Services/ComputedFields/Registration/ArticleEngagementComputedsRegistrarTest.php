@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Blink;
@@ -10,10 +11,9 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Fields\Value;
-use Tests\Support\StacheIsolatedTestCase;
 use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 
-uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 /**
  * The engagement computeds (UAMS-Web/uams-statamic-archive#286, UAMS-Web/uams-statamic-archive#287) surface the sideband store through the
@@ -22,27 +22,42 @@ uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
  *
  * @covers \UAMSWebAetherKnowledgeBase\Services\ComputedFields\Registration\ArticleEngagementComputedsRegistrar
  *
- * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/ArticleEngagementComputedsRegistrarTest.php
+ * @command vendor/bin/pest tests/Integration/Services/ComputedFields/Registration/ArticleEngagementComputedsRegistrarTest.php
  */
 beforeEach(function (): void {
-    // Pad Pest's mutant-child timeout once per process under `--mutate`.
-    padMutateChildTimeout();
+    // Nothing this test saves reaches a file another parallel worker reads
+    $this->stacheRoot = isolateStacheDirectories();
+    $this->blueprintDirectory = sys_get_temp_dir().'/kb-engagement-blueprints-'.uniqid('', true);
+    File::ensureDirectoryExists($this->blueprintDirectory);
 
     foreach (['article', 'topic'] as $handle) {
-        /** @var Statamic\Fields\Blueprint $blueprint */
-        $blueprint = Blueprint::make($handle);
-        /** @var Statamic\Fields\Blueprint $blueprint */
-        $blueprint = $blueprint->setNamespace('collections.knowledge_bases');
-        /** @var Statamic\Fields\Blueprint $blueprint */
-        $blueprint = $blueprint->setContents(['fields' => [['handle' => 'title', 'field' => ['type' => 'text']]]]);
-        $blueprint->save();
+        File::put($this->blueprintDirectory."/{$handle}.yaml", implode("\n", [
+            "title: {$handle}",
+            'tabs:',
+            '  main:',
+            '    sections:',
+            '      -',
+            '        fields:',
+            '          -',
+            '            handle: title',
+            '            field:',
+            '              type: text',
+            '',
+        ]));
     }
+
+    Blueprint::addNamespace('collections.knowledge_bases', $this->blueprintDirectory);
 
     /** @var Collection $collection */
     $collection = CollectionFacade::make('knowledge_bases');
     /** @var Collection $collection */
     $collection = $collection->title('Knowledge Bases');
     $collection->save();
+});
+
+afterEach(function (): void {
+    File::deleteDirectory($this->blueprintDirectory);
+    removeIsolatedStache($this->stacheRoot);
 });
 
 /**
