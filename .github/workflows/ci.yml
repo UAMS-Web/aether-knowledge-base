@@ -79,6 +79,8 @@ jobs:
       mutate: true
       mutate-advisory: true
       mutate-paths: src
+      # Both suites run on Testbench without a host application; `tests/Feature` needs the host and stays out
+      changed-tests-paths: tests/Unit tests/Integration
 
   # Not in the chain: the repository's decision log has an order a person can break by hand.
   decision-log:
