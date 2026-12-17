@@ -16,7 +16,7 @@ covers(KnowledgeBaseSubtreeArticleIds::class);
  * The KB search subtree resolver (UAMS-Web/uams-statamic-archive#506) flattens a root's structure subtree to its
  * descendant ids, then narrows them to published articles with one bulk query.
  *
- * @command  php artisan test --compact tests/Feature/Services/KnowledgeBase/KnowledgeBaseSubtreeArticleIdsTest.php
+ * @command  vendor/bin/pest tests/Integration/Services/KnowledgeBase/KnowledgeBaseSubtreeArticleIdsTest.php
  */
 
 /**
@@ -61,7 +61,11 @@ function kbStubArticleQuery(array $expectedIds, array $articleEntries): void
 {
     $builder = Mockery::mock();
     $builder->shouldReceive('where')->with('collection', 'knowledge_bases')->once()->andReturnSelf();
-    $builder->shouldReceive('whereIn')->with('id', $expectedIds)->once()->andReturnSelf();
+    // Compared strictly: a loose match would let an integer id stand in for its string
+    $builder->shouldReceive('whereIn')
+        ->withArgs(static fn (string $field, array $ids): bool => $field === 'id' && $ids === $expectedIds)
+        ->once()
+        ->andReturnSelf();
     $builder->shouldReceive('where')->with('blueprint', 'article')->once()->andReturnSelf();
     $builder->shouldReceive('whereStatus')->with('published')->once()->andReturnSelf();
     $builder->shouldReceive('get')->once()->andReturn(collect($articleEntries));
@@ -131,4 +135,47 @@ it('returns an empty list without querying when the root cannot be resolved', fu
     EntryFacade::shouldReceive('query')->never();
 
     expect((new KnowledgeBaseSubtreeArticleIds)->forRoot('missing-root'))->toBe([]);
+});
+
+it('casts integer ids to strings, for the query scope and for the result', function (): void {
+    // Both the structure pages and the article entries report integer ids.
+    kbStubRootWithDescendants('kb-root', [kbSubtreePage(7), kbSubtreePage(8)]);
+
+    // The query is scoped to the string forms of the descendant ids.
+    kbStubArticleQuery(
+        expectedIds: ['7', '8'],
+        articleEntries: [kbArticleEntry(8)],
+    );
+
+    expect((new KnowledgeBaseSubtreeArticleIds)->forRoot('kb-root'))->toBe(['8']);
+});
+
+it('leaves a descendant page without a usable id out of the query scope', function (): void {
+    // A null id and an empty-string id are skipped; the string and integer ids stay.
+    kbStubRootWithDescendants('kb-root', [
+        kbSubtreePage(null),
+        kbSubtreePage('article-1'),
+        kbSubtreePage(''),
+        kbSubtreePage(9),
+        kbSubtreePage(1.5),
+    ]);
+
+    kbStubArticleQuery(
+        expectedIds: ['article-1', '9'],
+        articleEntries: [kbArticleEntry('article-1')],
+    );
+
+    expect((new KnowledgeBaseSubtreeArticleIds)->forRoot('kb-root'))->toBe(['article-1']);
+});
+
+it('returns an empty list without querying when the root is not part of a structure', function (): void {
+    // The root loads, but its collection has no tree, so it has no page.
+    $root = Mockery::mock(Entry::class);
+    $root->shouldReceive('page')->andReturn(null);
+    EntryFacade::shouldReceive('find')->with('flat-root')->andReturn($root);
+
+    // No bulk query runs without a structure subtree.
+    EntryFacade::shouldReceive('query')->never();
+
+    expect((new KnowledgeBaseSubtreeArticleIds)->forRoot('flat-root'))->toBe([]);
 });
