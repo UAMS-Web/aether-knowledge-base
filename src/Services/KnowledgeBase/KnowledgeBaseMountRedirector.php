@@ -101,6 +101,9 @@ class KnowledgeBaseMountRedirector
         $mountUri = $this->mountParentUri($root);
 
         // A missing mount parent means the knowledge base is not actually mounted.
+        // Without the return, a null prefix concatenates as an empty string, the candidate equals the URI, and the
+        // check below returns the same null
+        // @pest-mutate-ignore: RemoveEarlyReturn
         if ($mountUri === null) {
             // Nothing to redirect to
             return null;
@@ -110,6 +113,9 @@ class KnowledgeBaseMountRedirector
         $candidate = URL::tidy($mountUri.$uri, withTrailingSlash: false);
 
         // If the prefix added nothing, the URL is unchanged and not a redirect.
+        // Without the return, the candidate is the URI itself, so whichever lookup answers for one answers for the
+        // other and the method still ends in null
+        // @pest-mutate-ignore: RemoveEarlyReturn
         if ($candidate === $uri) {
             // Not actually mounted anywhere new
             return null;
