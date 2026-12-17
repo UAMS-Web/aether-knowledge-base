@@ -35,6 +35,9 @@ class KnowledgeBaseMountUriRefresher
     /**
      * Guards against re-entrant refreshes within a single request.
      */
+    // PCOV attributes no executed line to a property default, so this reads as uncovered; with the default true, every
+    // test that runs a refresh fails because the guard bails out at once
+    // @pest-mutate-ignore: FalseToTrue
     private bool $refreshing = false;
 
     /**
