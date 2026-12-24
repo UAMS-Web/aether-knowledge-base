@@ -85,3 +85,11 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** An optional dependency, under which the restriction fields would do nothing and say nothing on a site without the gate. A gate of this add-on's own, which would be a second set of access rules.
 
 **Companion.** `UAMS-Web/uams-statamic#2056`.
+
+## 2026-12-24: Require a full mutation score (UAMS-Web/aether-knowledge-base#10)
+
+**Decision.** End the warning period from November 29. Use the shared workflow's default requirement of 100% for changed source files and full runs.
+
+**Why.** The [December 21 run](https://github.com/UAMS-Web/aether-knowledge-base/actions/runs/50744235896/job/156586884802) and the [December 24 run](https://github.com/UAMS-Web/aether-knowledge-base/actions/runs/51668849587/job/159716615278) each caught 1,135 of 1,135 mutations across 28 files. The second run used the updated dependency lock.
+
+**Rejected.** Keeping warnings would allow a regression. A list of individually enforced files would duplicate the full source selection.
