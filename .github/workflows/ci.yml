@@ -11,14 +11,9 @@ name: CI
 # THE PIN. `uses:` names a release tag of the reusable workflow, never a branch, so a change to
 # the chain reaches this repository only when the tag here moves. Dependabot can move it:
 # `.github/dependabot.yml` ignores only the `pr-body-checks.yml` reference.
-# `mutate: true` with `mutate-advisory: true`. `src/` holds the knowledge base code, and a local
-# `composer mutate` over it scored 55.00% (1051 mutants: 576 tested, 365 uncovered, 108 untested,
-# 2 timeouts). The chain runs `composer mutate -- --min=100` over every PHP file under `src` that a
-# pull request or push changes, so a gating job would fail any change to a file below 100%. Advisory
-# keeps the job running on those changes and turns its result into a warning in `Chain result`
-# instead of a failure; the plan job still gates on a setup error. When a file's coverage reaches
-# 100%, move to gating: drop `mutate-advisory` once every file is there, or add a gate for the
-# finished files (decision of 2026-11-29 in `docs/DECISIONS.md`, UAMS-Web/aether-knowledge-base#10).
+#
+# Require the shared 100% mutation score on changed source files and the weekly full run.
+# The warning period from #10 ends once all source files meet the target.
 #
 # RUN_REMOTE_CI: budget kill-switch.
 # GitHub Actions minutes bill at the organization level, one pool shared by every UAMS-Web
@@ -77,7 +72,6 @@ jobs:
     with:
       linux-only: true
       mutate: true
-      mutate-advisory: true
       mutate-paths: src
       # Both suites run on Testbench without a host application; `tests/Feature` needs the host and stays out.
       # `tests/Support` holds the helpers and fixtures the tests call; named, it is laid over the base with them,
