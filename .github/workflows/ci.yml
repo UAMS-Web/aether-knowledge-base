@@ -71,6 +71,8 @@ jobs:
     if: vars.RUN_REMOTE_CI != 'false'
     with:
       linux-only: true
+      # Raises statamic/cms and its dependencies to the newest versions the constraint allows, then runs stan and test
+      compatibility-highest: true
       mutate: true
       mutate-paths: src
       # Both suites run on Testbench without a host application; `tests/Feature` needs the host and stays out.
