@@ -11,7 +11,8 @@
 
 	{{# Only render if required fields (and conditionals) have values #}}
 
-		{{ $block_valid = knowledge_base && block_heading && block_description && background_color && more_query != null && topic_source && topic_graphic }}
+		{{# The link switch is optional: off and unset both mean no link, so it is not checked here #}}
+		{{ $block_valid = knowledge_base && block_heading && block_description && background_color && topic_source && topic_graphic }}
 		{{ if $block_valid && more_query }}
 			{{ $block_valid = more_heading && more_button_text && more_button_url }}
 		{{ /if }}
