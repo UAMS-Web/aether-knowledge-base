@@ -194,7 +194,7 @@ tabs:
         display: 'Sitemap'
         fields:
           -
-            import: uamsweb_entry_sitemap
+            import: aether-seo::uamsweb_entry_sitemap
   knowledge_base_settings:
     display: 'Knowledge Base Settings'
     sections:

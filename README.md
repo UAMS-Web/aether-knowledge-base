@@ -32,6 +32,7 @@ Four things need the host application and are not provided here. A host that ins
 - Statamic 6.43.2 or later
 - `uams-web/aether-page-builder` 0.1 or later, which the add-on registers its block with
 - `uams-web/aether-publishing` 0.5.1 or later, whose access gate refuses a restricted entry to a visitor who may not read it
+- `uams-web/aether-seo` 0.4.1 or later, whose `uamsweb_entry_sitemap` fieldset the add-on's blueprints import
 - `uams-web/aether-shared` 0.15 or later, which `aether-publishing` requires and whose entry-class registry the add-on registers `KnowledgeBaseEntry` on
 - `uams-web/patches-statamic-cms` 1.4 or later in the host, which serves a collection's blueprints from an add-on (UAMS-Web/uams-statamic#1608)
 
