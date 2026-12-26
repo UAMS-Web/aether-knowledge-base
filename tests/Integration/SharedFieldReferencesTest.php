@@ -6,13 +6,16 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Statamic\Facades\Fieldset;
 use Statamic\Fields\Field;
+use Statamic\Fields\Fields;
 use Statamic\Fields\Fieldset as FieldsetInstance;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * The blueprints and fieldsets reach the shared page-builder fields through the packages
  * that serve them (#62). A reference with no namespace resolves only from the site's own
  * fieldsets, so it breaks once the site deletes its copy (UAMS-Web/uams-statamic#1703);
- * the test application has no site fieldsets, which is the case under test.
+ * the test application has no site fieldsets, which is the case under test. The SEO fieldsets come from
+ * `aether-seo` the same way (#171).
  *
  * The test application's add-on manifest lists only this add-on, so the dependencies'
  * fieldset namespaces are registered here as Statamic's `bootFieldsets()` registers them in
@@ -21,7 +24,7 @@ use Statamic\Fields\Fieldset as FieldsetInstance;
  * @command  vendor/bin/pest tests/Integration/SharedFieldReferencesTest.php
  */
 beforeEach(function (): void {
-    foreach (['uams-web/aether-shared', 'uams-web/aether-page-builder'] as $package) {
+    foreach (['uams-web/aether-shared', 'uams-web/aether-page-builder', 'uams-web/aether-seo'] as $package) {
         // Read the installed package's manifest, as Statamic's addon manifest does
         $directory = dirname(__DIR__, 2).'/vendor/'.$package;
         $json = json_decode((string) file_get_contents($directory.'/composer.json'), true);
@@ -117,3 +120,29 @@ it('reports a field reference that does not resolve', function (): void {
     expect($fieldset)->toBeInstanceOf(FieldsetInstance::class)
         ->and($fieldset?->field('no_such_field_handle'))->toBeNull();
 });
+
+it('imports no SEO fieldset by its bare handle', function (): void {
+    // Find imports of the three SEO fieldsets with no package namespace
+    $bare = array_values(array_filter(
+        sharedFieldReferences(),
+        fn (array $ref): bool => preg_match('/^uamsweb_entry_(seo_meta|seo_robots|sitemap)(\.|$)/', $ref['reference']) === 1,
+    ));
+
+    // Expect none, naming any that is found
+    expect(array_map(fn (array $ref): string => "{$ref['file']}:{$ref['line']} {$ref['reference']}", $bare))->toBe([]);
+});
+
+it('resolves the SEO fields each blueprint imports from aether-seo', function (string $blueprint): void {
+    // Take the blueprint's own import lines, leaving out the fields only a site defines
+    $path = dirname(__DIR__, 2)."/resources/collection-blueprints/knowledge_bases/{$blueprint}.yaml";
+    $imports = [];
+    $contents = (array) Yaml::parseFile($path);
+    array_walk_recursive($contents, function (mixed $value, int|string $key) use (&$imports): void {
+        if ($key === 'import') {
+            $imports[] = ['import' => $value];
+        }
+    });
+
+    // Resolve them with no site fieldsets, so only aether-seo's can answer
+    expect(array_keys(new Fields($imports)->all()->all()))->toContain('include_in_xml_sitemap');
+})->with(['article', 'knowledge_base', 'topic']);

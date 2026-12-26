@@ -628,7 +628,7 @@ tabs:
         display: 'Sitemap'
         fields:
           -
-            import: uamsweb_entry_sitemap
+            import: aether-seo::uamsweb_entry_sitemap
       -
         display: 'Mount Point'
         fields:
