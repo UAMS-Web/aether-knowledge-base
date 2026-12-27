@@ -10,9 +10,6 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
-use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
-
-uses(PreventsSavingStacheItemsToDisk::class);
 
 /**
  * The knowledge base views print an editor's plain text fields as text.
@@ -40,6 +37,9 @@ it('prints the topic and article titles of a topic box as text', function (): vo
     File::put($blueprints.'/article.yaml', "title: Article\nsections:\n  main:\n    display: Main\n    fields:\n      - { handle: title, field: { type: text } }\n");
     Blueprint::addNamespace('collections.knowledge_bases', $blueprints);
 
+    // Keep what this test saves in a folder no other worker reads
+    $content = isolateStacheDirectories();
+
     // Save one article whose title holds typed markup and an entity
     /** @var EntriesCollection $collection */
     $collection = CollectionFacade::make('knowledge_bases');
@@ -59,6 +59,8 @@ it('prints the topic and article titles of a topic box as text', function (): vo
         'topic_source' => 'all',
         'topic_article_limit' => 4,
     ]);
+
+    removeIsolatedStache($content);
 
     // Expect both titles as typed, escaped once
     expect($html)->toContain('Topic&lt;b&gt;x&lt;/b&gt;')
