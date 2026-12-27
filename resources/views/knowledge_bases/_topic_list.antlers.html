@@ -107,12 +107,12 @@
 											:title_itemprop="( title_short ? 'https://schema.org/alternateName https://schema.org/alternativeHeadline' : 'https://schema.org/name https://schema.org/headline' )"
 											url_itemprop="https://schema.org/url https://schema.org/mainEntityOfPage"
 										}}
-										{{ if title_short }}<meta itemprop="https://schema.org/name https://schema.org/headline" content="{{ title }}">{{ /if }}
+										{{ if title_short }}<meta itemprop="https://schema.org/name https://schema.org/headline" content="{{ title | sanitize }}">{{ /if }}
 									</header>
 
 									{{# Topic Description #}}
 									{{ if $resolved_excerpt }}
-										<p class="card-text mb-0" itemprop="https://schema.org/abstract https://schema.org/description">{{ $resolved_excerpt | widont }}</p>
+										<p class="card-text mb-0" itemprop="https://schema.org/abstract https://schema.org/description">{{ $resolved_excerpt | sanitize | widont }}</p>
 									{{ /if }}
 								{{ /partial:page_builder/components/card_body }}
 
@@ -120,13 +120,13 @@
 								{{# Construct count of nested subtopics within the loop item topic (precomputed; no per-card query) #}}
 								{{ $topic_subtopic_count = null }}{{# Initialize the topic subtopic count variable #}}
 								{{ if direct_subtopic_count }}
-									{{ $topic_subtopic_count = '{{ direct_subtopic_count | format_number(0, '.', ',') }} {{ ( direct_subtopic_count == 1 ) ? subtopic_label_singular : subtopic_label }}' }}
+									{{ $topic_subtopic_count = '{{ direct_subtopic_count | format_number(0, '.', ',') }} {{ ( ( direct_subtopic_count == 1 ) ? subtopic_label_singular : subtopic_label ) | sanitize }}' }}
 								{{ /if }}
 
 								{{# Construct count of nested articles within the loop item topic (precomputed; no per-card query) #}}
 								{{ $topic_article_count = null }}{{# Initialize the subtopic article count variable #}}
 								{{ if direct_article_count }}
-									{{ $topic_article_count = '{{ direct_article_count | format_number(0, '.', ',') }} {{ ( direct_article_count == 1 ) ? topic_article_label_singular : topic_article_label }}' }}
+									{{ $topic_article_count = '{{ direct_article_count | format_number(0, '.', ',') }} {{ ( ( direct_article_count == 1 ) ? topic_article_label_singular : topic_article_label ) | sanitize }}' }}
 								{{ /if }}
 
 								{{# If there are nested subtopics or articles, display the count in the footer #}}

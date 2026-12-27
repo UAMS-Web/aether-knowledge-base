@@ -37,7 +37,7 @@
 							<meta itemprop="https://schema.org/urlTemplate" content="/search?q={q}">
 						</span>
 						<meta itemprop="https://schema.org/query" content="required name=q">
-						<meta itemprop="https://schema.org/name" content="{{ $resolved_search_title }}">
+						<meta itemprop="https://schema.org/name" content="{{ ( $resolved_search_title ?? '' ) | sanitize }}">
 						{{# Scope the shared /search page to this knowledge base's subtree:
 						    the KB index plus this entry's id (a knowledge_base root spans
 						    the whole KB; a topic spans that topic and its descendants). #}}
@@ -49,7 +49,7 @@
 							class="form-control form-control-lg flex-grow-1 mr-2"
 							id="kb-search-query"
 							name="q"
-							placeholder="{{ $resolved_search_placeholder }}"
+							placeholder="{{ ( $resolved_search_placeholder ?? '' ) | sanitize }}"
 							aria-label="Search"
 							style="min-width: 0;"
 						>

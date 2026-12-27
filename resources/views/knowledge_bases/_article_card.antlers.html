@@ -47,12 +47,12 @@
 				:title_itemprop="( title_short ? 'https://schema.org/alternateName https://schema.org/alternativeHeadline' : 'https://schema.org/name https://schema.org/headline' )"
 				url_itemprop="https://schema.org/url https://schema.org/mainEntityOfPage"
 			}}
-			{{ if title_short }}<meta itemprop="https://schema.org/name https://schema.org/headline" content="{{ title }}">{{ /if }}
+			{{ if title_short }}<meta itemprop="https://schema.org/name https://schema.org/headline" content="{{ title | sanitize }}">{{ /if }}
 		</header>
 
 		{{# Article Excerpt #}}
 		{{ if $resolved_excerpt }}
-			<p class="card-text mb-0" itemprop="https://schema.org/abstract https://schema.org/description">{{ $resolved_excerpt | widont }}</p>
+			<p class="card-text mb-0" itemprop="https://schema.org/abstract https://schema.org/description">{{ $resolved_excerpt | sanitize | widont }}</p>
 		{{ /if }}
 	{{ /partial:page_builder/components/card_body }}
 
