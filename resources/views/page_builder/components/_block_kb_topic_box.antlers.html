@@ -52,7 +52,7 @@
 			<div class="kb-topic__inner">
 				<h3 class="kb-topic__title">
 					<span class="kb-topic__title-icon"><span class="fa fa-list-alt"></span></span>
-					{{ $kb_topic_box_title }}
+					{{ $kb_topic_box_title | sanitize }}
 					{{ if topic_source != 'dynamic' }}<span class="kb-topic__count">{{ total_results }} {{ if total_results > 1 }}articles{{ else }}article{{ /if }}</span>{{ /if }}
 				</h3>
 				<div class="kb-topic__articles kb-topic__articles--with-icons">
@@ -66,7 +66,7 @@
 								<li>
 									<a href="{{ url }}">
 										<span class="kb-topic__list-article-icon"><span class="fa fa-book"></span></span>
-										<span class="kb-topic__list-article-title">{{ title }}</span>
+										<span class="kb-topic__list-article-title">{{ title | sanitize }}</span>
 									</a>
 								</li>
 							{{ /entries }}
