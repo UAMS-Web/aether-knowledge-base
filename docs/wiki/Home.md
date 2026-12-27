@@ -19,7 +19,7 @@ This wiki holds the documentation: a walkthrough, task guides, the reference and
 ## Reference
 
 - [Reference](Reference.md): blueprints, query scopes, tags, computed fields and the engagement endpoints.
-- [What the host provides](What-the-host-provides.md): the four pieces of wiring that stay in the host application.
+- [What the host provides](What-the-host-provides.md): the wiring, content and templates that stay in the host application.
 
 ## Project
 

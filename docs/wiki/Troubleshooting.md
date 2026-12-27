@@ -19,11 +19,11 @@ Article entries must have a Topic parent.
 
 **Cause:** the entry sits at a place the structure does not allow. A knowledge base is at the top, a topic is under a knowledge base or topic, and an article is under a topic.
 
-**Fix:** create or move the entry under a parent of the right blueprint. The same rules apply when the collection tree is saved.
+**Fix:** create or move the entry under a parent of the right blueprint. The same rules apply when the collection tree is saved, with messages that name the entry, such as `Article entry '<title>' must be the child of a Topic entry.`
 
 ## A rating request answers 403
 
-The article's rating buttons do nothing, and the browser shows a `403` from `/!/kb/articles/{id}/react` with `Ratings are not enabled for this article.`
+A visitor uses the rating buttons on a page loaded before ratings were turned off, or on a host template that always shows them. Nothing happens, and the browser shows a `403` from `/!/kb/articles/{id}/react` with `Ratings are not enabled for this article.`
 
 **Cause:** the knowledge base has **Enable Article Ratings** off.
 
@@ -33,7 +33,7 @@ The article's rating buttons do nothing, and the browser shows a `403` from `/!/
 
 Visiting a knowledge base sends the visitor to the site root.
 
-**Cause:** a knowledge base with no published article beneath it is treated as empty.
+**Cause:** a knowledge base with no published article beneath it that the visitor may read is treated as empty. A topic is treated the same way.
 
 **Fix:** publish at least one article under one of its topics.
 
@@ -41,10 +41,28 @@ Visiting a knowledge base sends the visitor to the site root.
 
 After a knowledge base is mounted, its former collection URL answers `404`.
 
-**Cause:** a mounted knowledge base no longer answers at its original URL, and the host's 404 template does not call `knowledge_base_mount_redirect`.
+**Cause:** a mounted knowledge base no longer answers at its original URL, and the host's 404 template does not redirect it.
 
-**Fix:** add the tag to the 404 template, as in [Mounting a knowledge base under a page](Mounting-a-knowledge-base-under-a-page.md).
+**Fix:** add the redirect to the 404 template, as in [Mounting a knowledge base under a page](Mounting-a-knowledge-base-under-a-page.md).
 
 ## Fixed
 
-Problems fixed in a release stay here, with the release that fixed them. None yet.
+Problems fixed in a release stay here, with the release that fixed them.
+
+### A typed character shows as something else
+
+An ampersand, a quotation mark or an angle bracket typed in a topic or article title, an excerpt or a label was read as markup.
+
+**Fixed in v0.5.1:** these fields print as typed. An HTML tag typed in one of them on purpose now shows as text.
+
+### The Knowledge Base Topics block does not show
+
+The block printed nothing when its link to the knowledge base page was off.
+
+**Fixed in v0.4.3:** the block shows with the link on or off.
+
+### Topics and articles ignore a setting's default
+
+On a site with no copy of its own of the `knowledge_base` blueprint, a setting left at its default did not reach the topics and articles.
+
+**Fixed in v0.1.3:** the default comes from the add-on's blueprint.
