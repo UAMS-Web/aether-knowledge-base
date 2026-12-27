@@ -67,7 +67,7 @@ it('prints the topic and article titles of a topic box as text', function (): vo
         ->not->toContain('&amp;amp;');
 });
 
-it('keeps the search bar title and placeholder inside their attributes', function (): void {
+it('prints quotation marks in the search bar title and placeholder', function (): void {
     // Stand in for the page builder wrappers, which need the host's theme
     $stubs = sys_get_temp_dir().'/kb-plain-text-views-'.uniqid('', true);
     File::ensureDirectoryExists($stubs.'/page_builder/components');
@@ -84,7 +84,30 @@ it('keeps the search bar title and placeholder inside their attributes', functio
         'topic_search_placeholder' => 'Try "forms"',
     ]);
 
-    // Expect the quotes escaped
+    // Expect the quotes as typed
     expect($html)->toContain('content="Find &quot;help&quot;"')
         ->toContain('placeholder="Try &quot;forms&quot;"');
 });
+
+it('prints the count labels of a topic card as text', function (int $count, string $subtopics, string $articles): void {
+    // Take the two count strings from the topic list, without the cards around them
+    $template = (string) file_get_contents(dirname(__DIR__, 3).'/resources/views/knowledge_bases/_topic_list.antlers.html');
+    $start = strpos($template, '{{ $topic_subtopic_count = null }}');
+    $end = strpos($template, '{{# If there are nested subtopics or articles');
+    expect($start)->toBeInt()->and($end)->toBeInt();
+    $counts = substr($template, (int) $start, (int) $end - (int) $start);
+
+    $html = (string) Antlers::parse($counts.'[{{ $topic_subtopic_count }}|{{ $topic_article_count }}]', [
+        'direct_subtopic_count' => $count,
+        'direct_article_count' => $count,
+        'subtopic_label' => 'Topics & "more"',
+        'subtopic_label_singular' => 'Topic & "one"',
+        'topic_article_label' => 'Articles & "more"',
+        'topic_article_label_singular' => 'Article & "one"',
+    ], true);
+
+    expect($html)->toContain("[{$subtopics}|{$articles}]");
+})->with([
+    'one of each' => [1, '1 Topic &amp; &quot;one&quot;', '1 Article &amp; &quot;one&quot;'],
+    'more than a thousand' => [1200, '1,200 Topics &amp; &quot;more&quot;', '1,200 Articles &amp; &quot;more&quot;'],
+]);
