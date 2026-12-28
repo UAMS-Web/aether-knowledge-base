@@ -399,27 +399,6 @@ tabs:
               validate:
                 - required
           -
-            handle: topic_article_count
-            field:
-              default: '-1'
-              type: integer
-              display: 'Number of Articles to Display'
-              instructions: 'You can use `-1` to display all articles.'
-              localizable: false
-              validate:
-                - required
-          -
-            handle: topic_article_show_all_label
-            field:
-              placeholder: 'e.g., Show All'
-              default: 'Show All'
-              type: text
-              display: 'Show All Articles Link Label'
-              localizable: false
-              validate:
-                - required
-                - sometimes
-          -
             handle: topic_article_last_modified_query
             field: aether-shared::uamsweb_common.true_false
             config:

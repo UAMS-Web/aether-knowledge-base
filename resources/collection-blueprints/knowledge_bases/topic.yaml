@@ -388,20 +388,6 @@ tabs:
               localizable: false
               visibility: computed
           -
-            handle: topic_article_count
-            field:
-              type: integer
-              display: 'Number of Articles to Display'
-              localizable: false
-              visibility: computed
-          -
-            handle: topic_article_show_all_label
-            field:
-              type: text
-              display: 'Show All Articles Link Label'
-              localizable: false
-              visibility: computed
-          -
             handle: topic_article_last_modified_query
             field:
               type: toggle

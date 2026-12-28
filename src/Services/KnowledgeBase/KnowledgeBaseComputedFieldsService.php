@@ -627,8 +627,6 @@ class KnowledgeBaseComputedFieldsService
             ['show_all_subtopics_label', 'show_all_subtopics_label'],
             ['topic_article_label', 'topic_article_label'],
             ['topic_article_label_singular', 'topic_article_label_singular'],
-            ['topic_article_count', 'topic_article_count'],
-            ['topic_article_show_all_label', 'topic_article_show_all_label'],
             ['topic_article_last_modified_query', 'topic_article_last_modified_query'],
             ['topic_article_description_query', 'topic_article_description_query'],
             ['topic_article_image_query', 'topic_article_image_query'],
