@@ -160,12 +160,103 @@ it('returns null for a new entry without a parent', function (): void {
     $mockEntry = Mockery::mock(Entry::class);
     $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
     $mockEntry->shouldReceive('get')->with('parent')->andReturn(null);
+    $mockEntry->shouldReceive('get')->with('duplicated_from')->andReturn(null);
 
     EntryFacade::shouldReceive('find')
         ->with('new-entry-id')
         ->andReturn(null);
 
     expect(validateKbEntryGetParent($listener, $mockEntry))->toBeNull();
+});
+
+/**
+ * A copy made by the Duplicate action, and the entry it was copied from, which sits in the tree
+ * under the given parent page.
+ *
+ * @return array{0: Entry, 1: ?Entry} The copy, and the parent entry the original has.
+ */
+function validateKbDuplicate(?string $parentPageId): array
+{
+    // The copy is new: it names no parent and the repository has no entry under its id
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn('copy-id');
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    $copy->shouldReceive('get')->with('duplicated_from')->andReturn('original-id');
+    EntryFacade::shouldReceive('find')->with('copy-id')->andReturn(null);
+
+    // The original is saved, and the tree seats it under the parent page
+    $original = Mockery::mock(Entry::class);
+    $original->shouldReceive('id')->andReturn('original-id');
+    $original->shouldReceive('locale')->andReturn('default');
+    EntryFacade::shouldReceive('find')->with('original-id')->andReturn($original);
+
+    $structure = Mockery::mock(Structure::class);
+    StructureFacade::shouldReceive('findByHandle')->with('collection::knowledge_bases')->andReturn($structure);
+    $tree = Mockery::mock(Tree::class);
+    $structure->shouldReceive('in')->with('default')->andReturn($tree);
+    $page = Mockery::mock(Page::class);
+    $tree->shouldReceive('find')->with('original-id')->andReturn($page);
+
+    if ($parentPageId === null) {
+        $page->shouldReceive('parent')->andReturn(null);
+
+        return [$copy, null];
+    }
+
+    $parentPage = Mockery::mock(Page::class);
+    $parentPage->shouldReceive('isRoot')->andReturn(false);
+    $parentPage->shouldReceive('id')->andReturn($parentPageId);
+    $page->shouldReceive('parent')->andReturn($parentPage);
+
+    $parent = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with($parentPageId)->andReturn($parent);
+
+    return [$copy, $parent];
+}
+
+it('gives a duplicated entry the parent of the entry it was copied from', function (): void {
+    [$copy, $parent] = validateKbDuplicate('topic-id');
+
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/'));
+
+    expect(validateKbEntryGetParent($listener, $copy))->toBe($parent);
+});
+
+it('gives a duplicate of a top-level entry no parent', function (): void {
+    [$copy] = validateKbDuplicate(null);
+
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/'));
+
+    expect(validateKbEntryGetParent($listener, $copy))->toBeNull();
+});
+
+it('gives a new entry that names a copied entry which is gone no parent', function (): void {
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn('copy-id');
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    $copy->shouldReceive('get')->with('duplicated_from')->andReturn('gone-id');
+    EntryFacade::shouldReceive('find')->with('copy-id')->andReturn(null);
+    EntryFacade::shouldReceive('find')->with('gone-id')->andReturn(null);
+
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/'));
+
+    expect(validateKbEntryGetParent($listener, $copy))->toBeNull();
+});
+
+it('lets the parent a request names win over the entry a copy was made from', function (): void {
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn('copy-id');
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    // The original is never read: a copy made from it names a parent of its own
+    $copy->shouldReceive('get')->with('duplicated_from')->never();
+    EntryFacade::shouldReceive('find')->with('copy-id')->andReturn(null);
+
+    $requested = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with('requested-parent')->andReturn($requested);
+
+    $listener = new ValidateKnowledgeBaseEntry(Request::create('/', 'POST', ['_parent' => 'requested-parent']));
+
+    expect(validateKbEntryGetParent($listener, $copy))->toBe($requested);
 });
 
 it('resolves the parent from the request _parent field for a new entry', function (): void {
