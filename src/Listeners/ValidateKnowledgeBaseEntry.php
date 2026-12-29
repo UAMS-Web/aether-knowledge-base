@@ -34,7 +34,8 @@ use Statamic\Structures\Tree;
  * as entry data. When creating a new child entry from the Control Panel, the
  * parent is passed in the request. This listener resolves the parent from the
  * entry's data (e.g., explicit `parent` field) or from the request for new
- * entries.
+ * entries. A copy made with the Duplicate action carries neither, so it takes the
+ * parent of the entry named in its `duplicated_from` field.
  */
 class ValidateKnowledgeBaseEntry
 {
@@ -159,8 +160,9 @@ class ValidateKnowledgeBaseEntry
      * For new entries, the parent is resolved from (in order): the entry's
      * 'parent' field, the request's '_parent' input (used by the Control
      * Panel when creating a child), or the request's 'parent' / 'parent_id'
-     * inputs. Structure collections do not store parent on the entry; the CP
-     * passes parent as '_parent'. For existing entries, the parent is
+     * inputs, and failing those from the parent of the entry named in its
+     * `duplicated_from` field. Structure collections do not store parent on the
+     * entry; the CP passes parent as '_parent'. For existing entries, the parent is
      * retrieved from the structure tree. Logs warnings if the structure,
      * tree, entry, or parent cannot be found.
      *
@@ -189,9 +191,15 @@ class ValidateKnowledgeBaseEntry
                 ?? $this->request->input('parent')
                 ?? $this->request->input('parent_id');
 
+            // A copy made by the Duplicate action names neither: it is saved first and seated in the
+            // tree afterward, so it takes the parent of the entry it was copied from
+            if (! $parentId) {
+                return $this->getParentOfOriginal($entry);
+            }
+
             // Return the parent entry if found, otherwise null
             /** @var ?Entry $parent */
-            $parent = $parentId ? EntryFacade::find($parentId) : null;
+            $parent = EntryFacade::find($parentId);
 
             return $parent;
         }
@@ -253,5 +261,31 @@ class ValidateKnowledgeBaseEntry
         }
 
         return $parentEntry;
+    }
+
+    /**
+     * Retrieve the parent of the entry a new entry was duplicated from.
+     *
+     * Statamic's Duplicate action writes the original's id to the copy's `duplicated_from` field
+     * before the copy is saved. A new entry with no such field, or one naming an entry that is not
+     * there, has no parent to take.
+     *
+     * @param  Entry  $entry  The new entry
+     * @return ?Entry The parent of the original, or null if there is no original or it has no parent
+     */
+    protected function getParentOfOriginal(
+        Entry $entry
+    ): ?Entry {
+        // Read the id of the original the copy was made from
+        $originalId = $entry->get('duplicated_from');
+        if (! $originalId) {
+            return null;
+        }
+
+        // The original is in the repository, so its parent comes from the structure tree
+        /** @var ?Entry $original */
+        $original = EntryFacade::find($originalId);
+
+        return $original ? $this->getParent($original) : null;
     }
 }
