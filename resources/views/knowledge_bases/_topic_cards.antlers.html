@@ -1,0 +1,60 @@
+{{#
+	The cards of the topic list. Reads from its caller: `topics` (the entries to list),
+	`card_limit` (how many displayed topics print before the rest; below 1 means all),
+	`show_all_label` (the words on the control that shows the rest), `list_label`,
+	`list_label_singular`, `show_image`, `show_description` and `list_position`.
+
+	A topic is displayed when it has an article below it at any depth. The topics past
+	the limit stay in the page, inside a `details` element after the first list, so the
+	page reads in full without JavaScript and the control works from the keyboard.
+#}}
+{{ $cap = card_limit ?? -1 }}
+
+{{# Count the displayed topics #}}
+{{ $total = 0 }}
+{{ topics }}
+	{{ if has_descendant_articles }}
+		{{ $total = $total + 1 }}
+	{{ /if }}
+{{ /topics }}
+
+{{ $split = $cap > 0 && $total > $cap }}
+
+{{# The first list: every displayed topic, or the first ones up to the limit #}}
+{{
+	partial:page_builder/components/card_list
+	:name="list_label"
+	itemprop="https://schema.org/mainEntity"
+}}
+	{{ $seen = 0 }}
+	{{ topics }}
+		{{ if has_descendant_articles }}
+			{{ $seen = $seen + 1 }}
+			{{ if !$split || $seen <= $cap }}
+				{{ partial:knowledge_bases/topic_card }}
+			{{ /if }}
+		{{ /if }}
+	{{ /topics }}
+{{ /partial:page_builder/components/card_list }}
+
+{{# The rest: the topics past the limit, behind the control #}}
+{{ if $split }}
+	<details class="kb-show-all mt-3" data-kb-show-all="topics">
+		<summary>{{ ( show_all_label ?? 'Show All' ) | sanitize }}</summary>
+		{{
+			partial:page_builder/components/card_list
+			:name="list_label"
+			itemprop="https://schema.org/mainEntity"
+		}}
+			{{ $seen = 0 }}
+			{{ topics }}
+				{{ if has_descendant_articles }}
+					{{ $seen = $seen + 1 }}
+					{{ if $seen > $cap }}
+						{{ partial:knowledge_bases/topic_card }}
+					{{ /if }}
+				{{ /if }}
+			{{ /topics }}
+		{{ /partial:page_builder/components/card_list }}
+	</details>
+{{ /if }}

@@ -6,7 +6,7 @@ It assumes the add-on is installed (see [Installation (README)](https://github.c
 
 In the Control Panel, open the `knowledge_bases` collection and create an entry with the **Knowledge Base** blueprint. A knowledge base is always at the top of the collection tree: saving one with a parent is refused with `Knowledge Base entries must be top-level (no parent).`
 
-Set the title, the excerpt under **Sharing Details**, which is required, and, under **Knowledge Base Settings**, the options the knowledge base page uses: the topics label, whether topic descriptions and images are shown, and whether the search bar is shown. **Number of Topics to Display** and **Show All Topics Link Label** have no effect in v0.5.1: the page lists every topic. Leave **Enable Article Ratings** off for now; [Turning on article ratings](Turning-on-article-ratings.md) covers it.
+Set the title, the excerpt under **Sharing Details**, which is required, and, under **Knowledge Base Settings**, the options the knowledge base page uses: the topics label, whether topic descriptions and images are shown, and whether the search bar is shown. **Number of Topics to Display** is how many topics the page lists before the rest: the others stay on the page behind a **Show All Topics Link Label** control, which opens them in place and works from the keyboard. Enter `-1` to list every topic with no control. A topic page has the same two settings for its subtopics, and the topics counted are the ones with an article below them. Leave **Enable Article Ratings** off for now; [Turning on article ratings](Turning-on-article-ratings.md) covers it.
 
 ## 2. Add a topic
 
