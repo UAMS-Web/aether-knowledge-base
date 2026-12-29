@@ -92,8 +92,8 @@ it('prints quotation marks in the search bar title and placeholder', function ()
 });
 
 it('prints the count labels of a topic card as text', function (int $count, string $subtopics, string $articles): void {
-    // Take the two count strings from the topic list, without the cards around them
-    $template = (string) file_get_contents(dirname(__DIR__, 3).'/resources/views/knowledge_bases/_topic_list.antlers.html');
+    // Take the two count strings from the topic card, without the rest of the card
+    $template = (string) file_get_contents(dirname(__DIR__, 3).'/resources/views/knowledge_bases/_topic_card.antlers.html');
     $start = strpos($template, '{{ $topic_subtopic_count = null }}');
     $end = strpos($template, '{{# If there are nested subtopics or articles');
     expect($start)->toBeInt()->and($end)->toBeInt();
