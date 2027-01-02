@@ -41,13 +41,10 @@ class KnowledgeBaseSubtreeTopics extends Scope
             return;
         }
 
-        $scopeRoot = null;
-        $topLevel = false;
-
-        if (is_array($values) || $values instanceof \ArrayAccess) {
-            $scopeRoot = $values['scope_root'] ?? null;
-            $topLevel = (bool) ($values['top_level'] ?? false);
-        }
+        // Anything that cannot be read by key carries no parameters
+        $values = is_array($values) || $values instanceof \ArrayAccess ? $values : [];
+        $scopeRoot = $values['scope_root'] ?? null;
+        $topLevel = (bool) ($values['top_level'] ?? false);
 
         // A query with no resolvable root matches nothing, never every knowledge base
         $topicIds = is_string($scopeRoot) && $scopeRoot !== ''

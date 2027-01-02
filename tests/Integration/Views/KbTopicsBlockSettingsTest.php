@@ -15,6 +15,7 @@ use Statamic\Facades\Stache;
 use Statamic\Facades\User as UserFacade;
 use Statamic\Fields\Value;
 use Statamic\Fieldtypes\Toggle;
+use Statamic\Query\Builder;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Symfony\Component\Yaml\Yaml;
@@ -271,4 +272,47 @@ it('keeps what a visitor may not read out of both kinds of list', function (): v
     expect(kbBoxTitles(kbSettingsRender()))->not->toContain('Title beta')->toContain('Title alpha')
         ->and(kbListed(kbSettingsRender(['topic_source' => 'dynamic', 'topic_dynamic' => ['top_views'], 'topic_limit' => 100])))
         ->not->toContain('b1')->toContain('a1');
+});
+
+/**
+ * Apply the topics scope and return the ids it restricts the query to.
+ */
+function kbScopedTopicIds(mixed $values): array
+{
+    $ids = null;
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')->once()->andReturnUsing(function (string $column, array $matched) use (&$ids, $query) {
+        $ids = $matched;
+
+        return $query;
+    });
+    app(KnowledgeBaseSubtreeTopics::class)->apply($query, $values);
+
+    return $ids;
+}
+
+it('leaves anything that is not a query builder alone', function (): void {
+    app(KnowledgeBaseSubtreeTopics::class)->apply(new stdClass, ['scope_root' => 'one']);
+})->throwsNoExceptions();
+
+it('matches nothing for parameters that cannot be read by key', function (): void {
+    expect(kbScopedTopicIds(new stdClass))->toBe([]);
+});
+
+it('lists topics at every depth unless the top level is asked for', function (): void {
+    expect(kbScopedTopicIds(['scope_root' => 'one']))->toEqualCanonicalizing(['alpha', 'nested', 'beta']);
+    expect(kbScopedTopicIds(new ArrayObject(['scope_root' => 'one', 'top_level' => 1])))->toEqualCanonicalizing(['alpha', 'beta']);
+});
+
+it('does not look for topics under an empty root', function (): void {
+    $this->mock(KnowledgeBaseSubtreeArticleIds::class)->shouldNotReceive('topicsForRoot');
+
+    expect(kbScopedTopicIds(['scope_root' => '']))->toBe([]);
+});
+
+it('reads every depth by default, and nothing under a leaf', function (): void {
+    $subtree = app(KnowledgeBaseSubtreeArticleIds::class);
+
+    expect($subtree->topicsForRoot('one'))->toEqualCanonicalizing(['alpha', 'nested', 'beta'])
+        ->and($subtree->topicsForRoot('a1'))->toBe([]);
 });

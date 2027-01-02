@@ -71,11 +71,6 @@ class KnowledgeBaseSubtreeArticleIds
             $topLevelOnly
         );
 
-        // Stop when there is nothing to filter
-        if ($ids === []) {
-            return [];
-        }
-
         // Narrow the id-set to published topics in one query
         return $this->publishedIds(
             $ids,
