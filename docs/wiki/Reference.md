@@ -36,7 +36,7 @@ On `knowledge_bases`: structural flags and counts, the settings a topic or artic
 
 ## Page builder block
 
-`uamsweb_block_kb_topics` ("Knowledge Base Topics", group `interactive`) lists topics. The add-on registers it unless the installed page builder already registers a block of that handle.
+`uamsweb_block_kb_topics` ("Knowledge Base Topics", group `interactive`) lists the topics or articles of the chosen knowledge base. The add-on registers it unless the installed page builder already registers a block of that handle.
 
 ## Engagement endpoints
 

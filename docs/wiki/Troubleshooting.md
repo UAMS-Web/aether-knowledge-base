@@ -49,6 +49,12 @@ After a knowledge base is mounted, its former collection URL answers `404`.
 
 Problems fixed in a release stay here, with the release that fixed them.
 
+### The Knowledge Base Topics block ignores its knowledge base or a setting
+
+The block listed the topics and articles of every knowledge base, and **Show Only Top-Level Topics**, the number entered for dynamic topics and the switches for descriptions, article counts and article lists changed nothing.
+
+**Fixed in v0.5.2:** the block lists the chosen knowledge base only and each setting works. The number field for dynamic topics is labeled **Number of Articles in Each Box**, and **Show Only Top-Level Topics** is offered for **All Topics** only. A block with **Show Topic Descriptions** on, which is its default, now prints each topic's excerpt.
+
 ### A typed character shows as something else
 
 An ampersand, a quotation mark or an angle bracket typed in a topic or article title, an excerpt or a label was read as markup.
