@@ -63,9 +63,10 @@
 		{{ $article_date_published_meta = '<meta itemprop="https://schema.org/datePublished" content="{{ date | format('c') }}" />' }}
 		{{ $article_date = null }}
 		{{ if topic_article_last_modified_query }}
+			{{# The article page's rule: a save time that differs from the publish time is an update #}}
 			{{ if
 				(updated_at && !date)
-				|| (updated_at && date && ( updated_at == date ))
+				|| (updated_at && date && !( updated_at == date ))
 			}}
 				{{ $article_date = '<time class="text-nowrap" datetime="{{ updated_at | format('c') }}" itemprop="https://schema.org/dateModified">Updated on {{ updated_at | ap_style_date }}</time>' }}
 				{{ $article_date_modified_meta = null }}
