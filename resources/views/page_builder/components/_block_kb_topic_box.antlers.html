@@ -10,6 +10,7 @@
 	blueprint:is="article"
 	:query_scope="$box_scopes"
 	parent="{{ id }}"
+	:scope_root="scope_root"
 	status:is="published"
 	as="entries"
 }}
@@ -53,8 +54,14 @@
 				<h3 class="kb-topic__title">
 					<span class="kb-topic__title-icon"><span class="fa fa-list-alt"></span></span>
 					{{ $kb_topic_box_title | sanitize }}
-					{{ if topic_source != 'dynamic' }}<span class="kb-topic__count">{{ total_results }} {{ if total_results > 1 }}articles{{ else }}article{{ /if }}</span>{{ /if }}
+					{{ if topic_source != 'dynamic' && !hide_count }}<span class="kb-topic__count">{{ total_results }} {{ if total_results > 1 }}articles{{ else }}article{{ /if }}</span>{{ /if }}
 				</h3>
+				{{ if !hide_description && excerpt }}
+					<p class="kb-topic__description">{{ excerpt | sanitize | widont }}</p>
+				{{ /if }}
+				{{ if !hide_articles }}
+				{{# Every article, or the first few #}}
+				{{ $box_limit = (list_all ?? false) ? total_results : topic_article_limit }}
 				<div class="kb-topic__articles kb-topic__articles--with-icons">
 						<ul>
 							{{# Loop through articles, sorting the whole set BEFORE limiting so
@@ -62,7 +69,7 @@
 								slice re-sorted among itself. `entries` is aliased array data, so
 								Antlers applies these params as modifiers left-to-right, sort must
 								precede limit. #}}
-							{{ entries sort="{sort_order}" limit="{topic_article_limit}" }}
+							{{ entries sort="{sort_order}" limit="{box_limit}" }}
 								<li>
 									<a href="{{ url }}">
 										<span class="kb-topic__list-article-icon"><span class="fa fa-book"></span></span>
@@ -72,6 +79,7 @@
 							{{ /entries }}
 						</ul>
 				</div>
+				{{ /if }}
 			</div>
 		</div>
 	{{ /if }}
