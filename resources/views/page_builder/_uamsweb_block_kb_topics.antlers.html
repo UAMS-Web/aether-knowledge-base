@@ -20,10 +20,21 @@
 			{{ $block_valid = topic_list }}
 		{{ /if }}
 		{{ if $block_valid && topic_source == 'dynamic' }}
-			{{ $block_valid = topic_dynamic && topic_limit }}
+			{{ $block_valid = topic_dynamic }}
 		{{ /if }}
 
 {{# Render the Block #}}
+
+{{# An unset setting reaches the template as `false` or empty, so the raw value tells unset from off,
+	and an unset one behaves as the field's default says #}}
+{{ $knowledge_base_id = knowledge_base:id }}
+{{ $top_level_only = hide_children_query ? true : false }}
+{{ $hide_description = (topic_description_query | raw) === false ? true : false }}
+{{ $hide_count = (topic_article_count_query | raw) === false ? true : false }}
+{{ $hide_articles = (topic_article_query | raw) === false ? true : false }}
+{{ $list_all = topic_article_all_query ? true : false }}
+{{ $article_limit = topic_article_limit ?: 4 }}
+{{ $dynamic_limit = topic_limit ?: 4 }}
 
 {{ if $block_valid }}
 	{{ block_id = {page_builder_block_auto_id} }}
@@ -42,7 +53,7 @@
 					{{# Loop through each dynamic topic type in topic_dynamic array #}}
 					{{ topic_dynamic }}
 						{{# Render topic box for this dynamic topic type #}}
-						{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" :topic_dynamic="value" :topic_article_limit="4" }}
+						{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" :topic_dynamic="value" query_scope="knowledge_base_subtree_articles" :scope_root="$knowledge_base_id" :topic_article_limit="$dynamic_limit" :hide_description="true" :hide_articles="false" :list_all="false" }}
 					{{ /topic_dynamic }}
 
 				{{# Check if topic source is list (specific topics selected) #}}
@@ -54,7 +65,7 @@
 							{{# Check if topic entry is published before rendering #}}
 							{{ if published && {can_view_entry :id="id"} }}
 								{{# Render topic box for this specific topic #}}
-								{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" query_scope="knowledge_base_article_children" :topic_article_limit="topic_article_limit" }}
+								{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" query_scope="knowledge_base_article_children" :topic_article_limit="$article_limit" :hide_description="$hide_description" :hide_count="$hide_count" :hide_articles="$hide_articles" :list_all="$list_all" }}
 							{{ /if }}
 						{{ /get_content }}
 					{{ /topic_list }}
@@ -62,9 +73,9 @@
 				{{# Otherwise, topic source is 'all' (show all topics) #}}
 				{{ else }}
 					{{# Loop through all published topics in knowledge_bases collection #}}
-					{{ collection:knowledge_bases blueprint:is="topic" query_scope="hide_unreadable_entries" }}
+					{{ collection:knowledge_bases blueprint:is="topic" query_scope="knowledge_base_subtree_topics|hide_unreadable_entries" :scope_root="$knowledge_base_id" :top_level="$top_level_only" }}
 						{{# Render topic box for each topic #}}
-						{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" query_scope="knowledge_base_article_children" :topic_article_limit="topic_article_limit" }}
+						{{ partial:page_builder/components/block_kb_topic_box :topic_source="topic_source" query_scope="knowledge_base_article_children" :topic_article_limit="$article_limit" :hide_description="$hide_description" :hide_count="$hide_count" :hide_articles="$hide_articles" :list_all="$list_all" }}
 					{{ /collection:knowledge_bases }}
 				{{ /if }}
 			</div>

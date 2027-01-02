@@ -176,7 +176,7 @@ fields:
       display: 'Show Only Top-Level Topics'
       localizable: false
       if:
-        topic_source: 'contains_any all,dynamic'
+        topic_source: 'equals all'
   -
     handle: topic_limit
     field:
@@ -185,7 +185,7 @@ fields:
       input_mask_lazy: 1
       input_mask_skipInvalid: 1
       type: integer
-      display: 'Number of Topics to Display'
+      display: 'Number of Articles in Each Box'
       localizable: false
       validate:
         - sometimes
