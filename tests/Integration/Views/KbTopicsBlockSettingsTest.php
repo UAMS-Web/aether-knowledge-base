@@ -276,10 +276,12 @@ it('keeps what a visitor may not read out of both kinds of list', function (): v
 
 /**
  * Apply the topics scope and return the ids it restricts the query to.
+ *
+ * @return array<mixed>
  */
 function kbScopedTopicIds(mixed $values): array
 {
-    $ids = null;
+    $ids = [];
     $query = Mockery::mock(Builder::class);
     $query->shouldReceive('whereIn')->once()->andReturnUsing(function (string $column, array $matched) use (&$ids, $query) {
         $ids = $matched;
