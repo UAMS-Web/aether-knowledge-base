@@ -262,7 +262,8 @@ it('keeps what a visitor may not read out of both kinds of list', function (): v
     foreach ($restrictions as $id => $values) {
         /** @var Entry $entry */
         $entry = EntryFacade::find($id);
-        $entry->data($entry->data()->merge($values))->saveQuietly();
+        $entry->merge($values);
+        $entry->saveQuietly();
     }
 
     Blink::flush();
