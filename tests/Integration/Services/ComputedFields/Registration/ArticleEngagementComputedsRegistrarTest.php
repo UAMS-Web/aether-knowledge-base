@@ -27,7 +27,7 @@ uses(RefreshDatabase::class);
 beforeEach(function (): void {
     // Nothing this test saves reaches a file another parallel worker reads
     $this->stacheRoot = isolateStacheDirectories();
-    $this->blueprintDirectory = sys_get_temp_dir().'/kb-engagement-blueprints-'.uniqid('', true);
+    $this->blueprintDirectory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-engagement-blueprints-'.uniqid('', true));
     File::ensureDirectoryExists($this->blueprintDirectory);
 
     foreach (['article', 'topic'] as $handle) {

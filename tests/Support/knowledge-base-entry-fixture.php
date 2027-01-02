@@ -49,8 +49,10 @@ function kbBlueprintDirectory(bool $fresh = false): string
 
     if ($fresh || $directory === null) {
         $directory = sys_get_temp_dir().'/kb-entry-blueprints-'.uniqid('', true);
-        File::ensureDirectoryExists($directory);
     }
+
+    // Each test that uses the directory has it removed, and the next one makes it again
+    File::ensureDirectoryExists(kbRemoveAfterTest($directory));
 
     return $directory;
 }

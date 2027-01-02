@@ -159,3 +159,29 @@ if (! function_exists('removeIsolatedStache')) {
         File::deleteDirectory($root);
     }
 }
+
+/**
+ * The temporary directories the running test has asked to have removed.
+ *
+ * @return array<string, true>
+ */
+function &kbTemporaryDirectories(): array
+{
+    static $directories = [];
+
+    return $directories;
+}
+
+/**
+ * Remove a temporary directory once the running test ends, whether it passes or fails.
+ *
+ * @param  string  $directory  The directory's path
+ * @return string The same path
+ */
+function kbRemoveAfterTest(string $directory): string
+{
+    $directories = &kbTemporaryDirectories();
+    $directories[$directory] = true;
+
+    return $directory;
+}

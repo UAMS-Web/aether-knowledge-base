@@ -22,7 +22,7 @@ covers(KnowledgeBaseComputedFieldsService::class);
  */
 beforeEach(function (): void {
     // A directory per test, so parallel workers never share one
-    $this->blueprintDirectory = sys_get_temp_dir().'/kb-blueprint-defaults-'.uniqid('', true);
+    $this->blueprintDirectory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-blueprint-defaults-'.uniqid('', true));
     File::ensureDirectoryExists($this->blueprintDirectory);
 
     // Serve a stand-in knowledge_base blueprint as the add-on's namespace does

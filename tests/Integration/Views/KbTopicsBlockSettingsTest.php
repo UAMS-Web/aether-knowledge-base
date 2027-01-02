@@ -41,7 +41,7 @@ beforeEach(function (): void {
     UserFacade::shouldReceive('current')->andReturnNull();
 
     // Stand-in blueprints and page builder wrappers, in a directory per test
-    $this->directory = sys_get_temp_dir().'/kb-topics-settings-'.uniqid('', true);
+    $this->directory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-topics-settings-'.uniqid('', true));
     File::ensureDirectoryExists($this->directory.'/blueprints');
     File::ensureDirectoryExists($this->directory.'/views/page_builder/components');
 

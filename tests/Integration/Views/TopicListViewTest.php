@@ -22,7 +22,7 @@ use Statamic\Facades\Antlers;
  */
 function topicListStubComponents(): void
 {
-    $stubs = sys_get_temp_dir().'/kb-topic-list-views-'.uniqid('', true);
+    $stubs = kbRemoveAfterTest(sys_get_temp_dir().'/kb-topic-list-views-'.uniqid('', true));
     File::ensureDirectoryExists($stubs.'/page_builder/components');
     File::put($stubs.'/page_builder/components/_card_list.antlers.html', '<div class="card-list">{{ slot }}</div>');
     File::put($stubs.'/page_builder/components/_card_item.antlers.html', '<article class="card-item" id="{{ card_id }}">{{ slot }}</article>');

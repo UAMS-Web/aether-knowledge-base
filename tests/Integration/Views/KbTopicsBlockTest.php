@@ -24,7 +24,7 @@ use Statamic\Facades\Antlers;
  */
 function kbTopicsStubWrappers(): void
 {
-    $stubs = sys_get_temp_dir().'/kb-topics-views-'.uniqid('', true);
+    $stubs = kbRemoveAfterTest(sys_get_temp_dir().'/kb-topics-views-'.uniqid('', true));
     File::ensureDirectoryExists($stubs.'/page_builder/components');
     File::put($stubs.'/page_builder/_uamsweb_block.antlers.html', '<section class="{{ block_class }}">{{ slot }}</section>');
     File::put($stubs.'/page_builder/components/_container_row.antlers.html', '{{ slot }}');

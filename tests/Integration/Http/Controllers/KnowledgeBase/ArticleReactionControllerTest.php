@@ -37,7 +37,7 @@ const KB_REACT_BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 beforeEach(function (): void {
     // Nothing this test saves reaches a file another parallel worker reads
     $this->stacheRoot = isolateStacheDirectories();
-    $this->blueprintDirectory = sys_get_temp_dir().'/kb-reaction-blueprints-'.uniqid('', true);
+    $this->blueprintDirectory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-reaction-blueprints-'.uniqid('', true));
     File::ensureDirectoryExists($this->blueprintDirectory);
 
     foreach (['knowledge_base', 'article', 'topic'] as $handle) {

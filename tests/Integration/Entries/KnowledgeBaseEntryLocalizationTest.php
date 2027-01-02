@@ -142,7 +142,7 @@ function kbLocalizationBlueprintDirectory(bool $fresh = false): string
     static $directory = null;
 
     if ($fresh || $directory === null) {
-        $directory = sys_get_temp_dir().'/kb-localization-blueprints-'.uniqid('', true);
+        $directory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-localization-blueprints-'.uniqid('', true));
         File::ensureDirectoryExists($directory);
     }
 
