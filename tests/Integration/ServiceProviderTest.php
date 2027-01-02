@@ -190,7 +190,7 @@ it('leaves the topics block to a page builder whose shipped list names it', func
     app()->instance(BlockRegistry::class, $registry);
 
     // Point the provider at a block list that names the block, as the page builder's v0.1.0 list did
-    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    $directory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-pb-'.uniqid());
     mkdir($directory);
     file_put_contents($directory.'/blocks.json', '{"uamsweb_block_kb_topics": {"display": "Knowledge Base Topics"}}');
 
@@ -205,7 +205,7 @@ it('leaves the topics block to a page builder whose shipped list names it', func
 
 it('registers the topics block under its own fieldset once the page builder no longer ships it', function (): void {
     // Point the provider at a page builder block list that omits the block
-    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    $directory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-pb-'.uniqid());
     mkdir($directory);
     file_put_contents($directory.'/blocks.json', '{}');
     $registry = new BlockRegistry;
@@ -233,7 +233,7 @@ it('leaves the block alone when the registry already holds it', function (): voi
     app()->instance(BlockRegistry::class, $registry);
 
     // Run the registration again against a block list that omits it, so only the registry can stop it
-    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    $directory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-pb-'.uniqid());
     mkdir($directory);
     file_put_contents($directory.'/blocks.json', '{}');
     runTopicsBlockRegistration($directory);
@@ -252,7 +252,7 @@ it('lists the topics block after a sibling at order 59 and before one at 61', fu
     app()->instance(BlockRegistry::class, $registry);
 
     // Run the registration against a page builder list that omits the block
-    $directory = sys_get_temp_dir().'/kb-pb-'.uniqid();
+    $directory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-pb-'.uniqid());
     mkdir($directory);
     file_put_contents($directory.'/blocks.json', '{}');
     runTopicsBlockRegistration($directory);

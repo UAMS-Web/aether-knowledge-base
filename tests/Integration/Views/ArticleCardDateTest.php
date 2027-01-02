@@ -34,7 +34,7 @@ class KbCardApStyleDate extends Modifier
 
 // Stand in for the host's card partials and its `ap_style_date` modifier
 beforeEach(function (): void {
-    $this->directory = sys_get_temp_dir().'/kb-card-views-'.uniqid('', true);
+    $this->directory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-card-views-'.uniqid('', true));
     $components = $this->directory.'/page_builder/components';
     File::ensureDirectoryExists($components);
 

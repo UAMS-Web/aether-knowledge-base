@@ -51,7 +51,7 @@ beforeEach(function (): void {
     HideUnreadableEntries::register();
 
     // A directory per test, so parallel workers never share one
-    $this->blueprintDirectory = sys_get_temp_dir().'/kb-restriction-blueprints-'.uniqid('', true);
+    $this->blueprintDirectory = kbRemoveAfterTest(sys_get_temp_dir().'/kb-restriction-blueprints-'.uniqid('', true));
     File::ensureDirectoryExists($this->blueprintDirectory);
 
     foreach (['knowledge_base', 'topic', 'article'] as $handle) {
@@ -170,7 +170,7 @@ function kbVisitor(?array $roles): void
  */
 function kbStubListPartials(): void
 {
-    $stubs = sys_get_temp_dir().'/kb-restriction-views-'.uniqid('', true);
+    $stubs = kbRemoveAfterTest(sys_get_temp_dir().'/kb-restriction-views-'.uniqid('', true));
     File::ensureDirectoryExists($stubs.'/knowledge_bases');
     File::put($stubs.'/knowledge_bases/_article_list.antlers.html', '<h2>{{ heading }}</h2>{{ slot }}');
     File::put($stubs.'/knowledge_bases/_article_card.antlers.html', '[{{ id }}]');

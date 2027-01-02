@@ -32,7 +32,7 @@ function plainTextRender(string $view, array $values): string
 
 it('prints the topic and article titles of a topic box as text', function (): void {
     // Give articles a blueprint of this test's own
-    $blueprints = sys_get_temp_dir().'/kb-plain-text-'.uniqid('', true);
+    $blueprints = kbRemoveAfterTest(sys_get_temp_dir().'/kb-plain-text-'.uniqid('', true));
     File::ensureDirectoryExists($blueprints);
     File::put($blueprints.'/article.yaml', "title: Article\nsections:\n  main:\n    display: Main\n    fields:\n      - { handle: title, field: { type: text } }\n");
     Blueprint::addNamespace('collections.knowledge_bases', $blueprints);
@@ -71,7 +71,7 @@ it('prints the topic and article titles of a topic box as text', function (): vo
 
 it('prints quotation marks in the search bar title and placeholder', function (): void {
     // Stand in for the page builder wrappers, which need the host's theme
-    $stubs = sys_get_temp_dir().'/kb-plain-text-views-'.uniqid('', true);
+    $stubs = kbRemoveAfterTest(sys_get_temp_dir().'/kb-plain-text-views-'.uniqid('', true));
     File::ensureDirectoryExists($stubs.'/page_builder/components');
     File::put($stubs.'/page_builder/_uamsweb_block.antlers.html', '{{ slot }}');
     File::put($stubs.'/page_builder/components/_container_row.antlers.html', '{{ slot }}');
